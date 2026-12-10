@@ -523,6 +523,15 @@ html.dmod-splash-active [data-dmod-role="blurBg"] {
   padding: 0 !important;
 }
 
+html.dmod-splash-active [data-dmod-role="blurBg"],
+html.dmod-splash-active .dmod-full-height-layer {
+  height: 100% !important;
+  bottom: 0 !important;
+  max-height: none !important;
+  padding-bottom: 0 !important;
+  margin-bottom: 0 !important;
+}
+
 html.dmod-splash-active [data-dmod-role="blurBg"] {
   position: absolute !important;
   inset: 0 !important;
@@ -541,32 +550,60 @@ html.dmod-splash-active .xgplayer-controls {
   background-image: none !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   border: none !important;
 }
 
+html.dmod-splash-active .dmod-transparent-bottom-bar,
+html.dmod-splash-active .dmod-transparent-bottom-bar::before,
+html.dmod-splash-active .dmod-transparent-bottom-bar::after,
 html.dmod-splash-active xg-controls::before,
 html.dmod-splash-active xg-controls::after,
 html.dmod-splash-active .xgplayer-controls::before,
 html.dmod-splash-active .xgplayer-controls::after,
 html.dmod-splash-active xg-inner-controls,
+html.dmod-splash-active xg-inner-controls::before,
+html.dmod-splash-active xg-inner-controls::after,
 html.dmod-splash-active .xg-inner-controls,
+html.dmod-splash-active .xg-inner-controls::before,
+html.dmod-splash-active .xg-inner-controls::after,
+html.dmod-splash-active xg-left-grid,
+html.dmod-splash-active xg-center-grid,
+html.dmod-splash-active xg-right-grid,
+html.dmod-splash-active .xg-left-grid,
+html.dmod-splash-active .xg-center-grid,
+html.dmod-splash-active .xg-right-grid,
 html.dmod-splash-active xg-controls-bg,
 html.dmod-splash-active .xgplayer-controls-bg,
 html.dmod-splash-active .xgplayer-bottom-controls,
 html.dmod-splash-active xg-controls > div:not([data-dmod-role="danmakuInput"]),
 html.dmod-splash-active xg-inner-controls > div:not([data-dmod-role="danmakuInput"]),
-html.dmod-splash-active [data-dmod-role="splashBottomBg"] {
+html.dmod-splash-active [data-dmod-role="splashBottomBg"],
+html.dmod-splash-active [data-dmod-role="splashBottomBg"]::before,
+html.dmod-splash-active [data-dmod-role="splashBottomBg"]::after {
   background: transparent !important;
   background-color: transparent !important;
   background-image: none !important;
   box-shadow: none !important;
   backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
   border-color: transparent !important;
 }
 
-html.dmod-splash-active xg-controls {
+html.dmod-splash-active xg-controls,
+html.dmod-splash-active .video-info-detail,
+html.dmod-splash-active [data-e2e="video-info-wrap"],
+html.dmod-splash-active [data-dmod-role="videoInfo"] {
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85) !important;
 }
+
+${items.gradientMask?.mode === 'show' ? '' : `html.dmod-splash-active [data-dmod-role="gradientMask"] {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  opacity: 0 !important;
+}`}
 
 html.dmod-splash-active [data-e2e="feed-active-video"] video,
 html.dmod-splash-active [data-e2e="feed-active-video"] xg-video-container video,
@@ -1018,6 +1055,7 @@ class UiElementsController {
 
     // Ensure DOM roles (sidebar, header, splashStage, splashUnconstrain) are freshly tagged
     if (nowSplash || prevSplash !== nowSplash) {
+      if (!nowSplash) this._restoreBottomBlackBar();
       this.tagDomElements();
     }
 
@@ -1056,6 +1094,174 @@ class UiElementsController {
     if (el.getAttribute('data-dmod-role') !== role) {
       el.setAttribute('data-dmod-role', role);
     }
+  }
+
+  _hasDarkOverlayStyle(el) {
+    const checkStyle = (cs) => {
+      if (!cs) return false;
+      const bg = cs.backgroundColor || '';
+      // Match both comma-separated rgba(r, g, b, a) and CSS Color 4 space-separated rgb(r g b / a)
+      const m = bg.match(/rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)(?:[\s,/]+([\d.]+)%?)?\s*\)/);
+      if (m) {
+        let a = m[4] === undefined ? 1 : Number(m[4]);
+        if (bg.includes('%') && a > 1) a /= 100;
+        const r = Number(m[1]), g = Number(m[2]), b = Number(m[3]);
+        if (a >= 0.03 && r < 115 && g < 115 && b < 130) return true;
+      }
+      const bgImg = cs.backgroundImage || '';
+      if (bgImg && bgImg !== 'none' && /gradient/i.test(bgImg)) return true;
+      const bf = cs.backdropFilter || cs.webkitBackdropFilter || '';
+      if (bf && bf !== 'none') return true;
+      return false;
+    };
+    try {
+      if (checkStyle(window.getComputedStyle(el))) return true;
+      if (checkStyle(window.getComputedStyle(el, '::before'))) return true;
+      if (checkStyle(window.getComputedStyle(el, '::after'))) return true;
+      return false;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  _hasGradientBg(el) {
+    const check = (cs) => {
+      if (!cs) return false;
+      const bgImg = cs.backgroundImage || '';
+      return Boolean(bgImg && bgImg !== 'none' && /gradient/i.test(bgImg));
+    };
+    try {
+      return (
+        check(window.getComputedStyle(el)) ||
+        check(window.getComputedStyle(el, '::before')) ||
+        check(window.getComputedStyle(el, '::after'))
+      );
+    } catch (_) {
+      return false;
+    }
+  }
+
+  _stripBottomBlackBar(activeFeed, vw, vh) {
+    const cfg = this.configStore.get();
+    if (!cfg.splashMode?.enabled) return;
+    const forceShowGradient = cfg.uiElements?.items?.gradientMask?.mode === 'show';
+    const seen = new Set();
+    const candidates = [];
+
+    const addEl = (el) => {
+      if (!el || el.nodeType !== 1 || seen.has(el)) return;
+      seen.add(el);
+      candidates.push(el);
+    };
+
+    // 1. Live hit-testing BOTH below the progress bar AND directly above it (catches color-banding gradient masks!)
+    if (typeof document.elementsFromPoint === 'function') {
+      const xs = [0.06, 0.22, 0.5, 0.78, 0.94].map((p) => Math.max(4, Math.min(vw - 4, Math.round(vw * p))));
+      const ys = [vh - 12, vh - 28, vh - 60, vh - 105].map((y) => Math.max(4, Math.round(y)));
+      for (const y of ys) {
+        for (const x of xs) {
+          try {
+            const stack = document.elementsFromPoint(x, y);
+            for (const el of stack) addEl(el);
+          } catch (_) {}
+        }
+      }
+    }
+
+    // 2. Uncapped scan of ALL elements inside xg-controls (catches pointer-events:none layers too!)
+    const controlsList = document.querySelectorAll('xg-controls, .xgplayer-controls');
+    for (const ctrl of controlsList) {
+      addEl(ctrl);
+      if (ctrl.parentElement && ctrl.parentElement !== document.body) addEl(ctrl.parentElement);
+      const allInCtrl = ctrl.querySelectorAll('*');
+      for (let i = 0; i < allInCtrl.length; i++) addEl(allInCtrl[i]);
+    }
+
+    // 3. Uncapped scan of containers inside activeFeed (catches gradient shadows & short blur/veil layers!)
+    if (activeFeed) {
+      addEl(activeFeed);
+      const containers = activeFeed.querySelectorAll('div, section, footer, aside, canvas, img');
+      for (let i = 0; i < containers.length; i++) addEl(containers[i]);
+    }
+
+    const SKIP_TAGS = new Set([
+      'HTML', 'BODY', 'VIDEO', 'SVG', 'PATH', 'CIRCLE', 'RECT', 'POLYGON',
+      'INPUT', 'TEXTAREA', 'BUTTON', 'SPAN', 'P', 'A',
+      'XG-PROGRESS', 'XG-OUTER', 'XG-INNERS', 'XG-PLAYED', 'XG-CACHE', 'XG-BTN',
+    ]);
+
+    const clearBg = (el) => {
+      el.classList.add('dmod-transparent-bottom-bar');
+      el.style.setProperty('background', 'transparent', 'important');
+      el.style.setProperty('background-color', 'transparent', 'important');
+      el.style.setProperty('background-image', 'none', 'important');
+      el.style.setProperty('backdrop-filter', 'none', 'important');
+      el.style.setProperty('-webkit-backdrop-filter', 'none', 'important');
+      el.style.setProperty('box-shadow', 'none', 'important');
+    };
+
+    for (const el of candidates) {
+      if (SKIP_TAGS.has(el.tagName)) continue;
+      if (el.closest('#dmod-root')) continue;
+      if (el.closest('[data-dmod-role="danmakuInput"]')) continue;
+      if (el.closest('xg-progress')) continue;
+      const role = el.getAttribute('data-dmod-role');
+      if (role === 'danmakuInput' || role === 'sidebar' || role === 'header' || role === 'splashStage') continue;
+
+      const r = el.getBoundingClientRect();
+
+      // Case 0: Full-slide background/blur/dimmer layer that stops ~44-68px above bottom (right at the progress bar!)
+      // Stretching it to height:100% / bottom:0 eliminates the horizontal brightness seam on the left/right edges!
+      if (
+        el !== activeFeed &&
+        !el.contains(document.querySelector('xg-controls')) &&
+        r.width >= vw * 0.65 &&
+        r.top <= 16 &&
+        r.bottom >= vh - 76 &&
+        r.bottom <= vh - 16
+      ) {
+        el.classList.add('dmod-full-height-layer');
+        el.style.setProperty('height', '100%', 'important');
+        el.style.setProperty('bottom', '0px', 'important');
+        continue;
+      }
+
+      if (el.tagName === 'CANVAS' || el.tagName === 'IMG' || role === 'blurBg') continue;
+
+      // Case 1: Wide horizontal dark bar underneath the progress bar (bottom ~0-24px, height 14-120px)
+      if (role !== 'videoInfo' && r.width >= vw * 0.28 && r.height >= 14 && r.height <= 120 && r.bottom >= vh - 24) {
+        if (el.querySelector('input[placeholder*="弹幕"], input[placeholder*="彈幕"]') && r.width < vw * 0.65) continue;
+        if (this._hasDarkOverlayStyle(el)) {
+          clearBg(el);
+          continue;
+        }
+      }
+
+      // Case 2: Wide bottom gradient shadow sitting RIGHT ABOVE the progress bar (causes the grey->white color jump!)
+      if (!forceShowGradient && r.width >= vw * 0.4 && r.height >= 24 && r.height <= 440 && r.bottom >= vh - 110) {
+        if (this._hasGradientBg(el)) {
+          clearBg(el);
+        }
+      }
+    }
+  }
+
+  _restoreBottomBlackBar() {
+    if (typeof document === 'undefined') return;
+    document.querySelectorAll('.dmod-transparent-bottom-bar').forEach((el) => {
+      el.classList.remove('dmod-transparent-bottom-bar');
+      el.style.removeProperty('background');
+      el.style.removeProperty('background-color');
+      el.style.removeProperty('background-image');
+      el.style.removeProperty('backdrop-filter');
+      el.style.removeProperty('-webkit-backdrop-filter');
+      el.style.removeProperty('box-shadow');
+    });
+    document.querySelectorAll('.dmod-full-height-layer').forEach((el) => {
+      el.classList.remove('dmod-full-height-layer');
+      el.style.removeProperty('height');
+      el.style.removeProperty('bottom');
+    });
   }
 
   _isOpaqueDarkBg(el, minAlpha = 0.25) {
@@ -1758,39 +1964,49 @@ class UiElementsController {
       const active = document.querySelector('[data-e2e="feed-active-video"]');
       if (active) {
         const divs = active.querySelectorAll('div, canvas, img');
-        for (let i = 0; i < Math.min(divs.length, 130); i++) {
+        for (let i = 0; i < divs.length; i++) {
           const d = divs[i];
           if (d.hasAttribute('data-dmod-role') || d.closest('#dmod-root')) continue;
           const styleAttr = d.getAttribute('style') || '';
           const cls = typeof d.className === 'string' ? d.className : '';
+          let computedFilter = '';
+          let computedBgImg = '';
+          try {
+            const cs = window.getComputedStyle(d);
+            computedFilter = cs.filter || '';
+            computedBgImg = cs.backgroundImage || '';
+          } catch (_) {}
 
-          // Blurred side background behind vertical videos (supports both portrait & landscape windows)
+          // Blurred side background behind vertical/contain videos (detects CSS-module blur() too!)
           if (
             (d.tagName === 'IMG' || d.tagName === 'CANVAS' || d.tagName === 'DIV') &&
-            (/blur/i.test(styleAttr) || /blur-bg|video-blur|gauss/i.test(cls))
+            (/blur/i.test(styleAttr) || /blur-bg|video-blur|gauss/i.test(cls) || /blur\(/i.test(computedFilter))
           ) {
             const r = d.getBoundingClientRect();
-            if (r.width > 180 && r.height > 180) {
+            if (r.width > 160 && r.height > 160 && !d.querySelector('video')) {
               this._tagIfUnset(d, 'blurBg');
+              // Also ensure blurBg's pure host wrapper extends all the way to bottom: 0 (no side-edge seam!)
+              let bp = d.parentElement;
+              while (bp && bp !== active && bp !== document.body) {
+                if (!bp.hasAttribute('data-dmod-role') && !bp.querySelector('video') && !bp.querySelector('xg-controls')) {
+                  this._tagIfUnset(bp, 'splashPlayerHost');
+                } else {
+                  break;
+                }
+                bp = bp.parentElement;
+              }
               continue;
             }
           }
 
-          // Detect any full-width dark/black strip sitting under the progress bar at the bottom of the slide
-          if (d.tagName === 'DIV' && !d.closest('[data-dmod-role="danmakuInput"]') && !d.closest('[data-dmod-role="videoInfo"]')) {
-            const rect = d.getBoundingClientRect();
-            if (rect.width >= vw * 0.45 && rect.height >= 24 && rect.height <= 96 && rect.bottom >= vh - 16) {
-              if (this._isOpaqueDarkBg(d, 0.18)) {
-                this._tagIfUnset(d, 'splashBottomBg');
-                continue;
-              }
-            }
-          }
-
           if (d.tagName === 'DIV' && d.children.length === 0) {
-            if (styleAttr.includes('linear-gradient') || /shadow|mask|gradient/i.test(cls)) {
+            if (
+              styleAttr.includes('linear-gradient') ||
+              /gradient/i.test(computedBgImg) ||
+              /shadow|mask|gradient/i.test(cls)
+            ) {
               const rect = d.getBoundingClientRect();
-              if (rect.width > 160 && rect.height > 32 && rect.height < 420) {
+              if (rect.width > 160 && rect.height > 28 && rect.height < 440) {
                 this._tagIfUnset(d, 'gradientMask');
               }
             }
@@ -1798,6 +2014,8 @@ class UiElementsController {
         }
       }
 
+      // Dynamically locate & strip ANY dark bottom bar underneath the progress bar (elementsFromPoint + uncapped scan)
+      this._stripBottomBlackBar(active, vw, vh);
       this._syncOrientationState();
     } catch (_) {}
   }
