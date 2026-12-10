@@ -1,0 +1,16 @@
+# OS & Editor
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+# Logs & Backups
+*.log
+*.bak
+*.douyinmod.bak
+
+# Dependencies & Temp
+node_modules/
+tmp/
+temp/

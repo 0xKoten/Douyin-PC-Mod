@@ -1,0 +1,41 @@
+Douyin PC Playback Optimizer - User Guide (English)
+==================================================
+
+PURPOSE AND FUNCTION
+This tool is designed to help improve video playback in the Douyin desktop app.
+It automatically watches the playback nodes currently being used and evaluates their connection quality. When a node is clearly unstable, too slow, or likely to cause buffering, the tool can temporarily avoid it so Douyin can switch to another available node.
+As it runs, the tool builds a local history of node quality on this computer, reducing the chance of repeatedly using nodes that have already performed poorly.
+Each computer learns from its own location, ISP, and actual network conditions, so there is no need to import node history from another machine.
+If a local network proxy or accelerator is in use, the tool will also try to follow the nodes actually being used for playback.
+
+START
+1. Extract the complete ZIP and keep the DouyinRouteOptimizer folder structure.
+2. Double-click DouyinRouteOptimizer.cmd.
+3. Administrator permission may be requested on first launch. Allow it to continue.
+4. On first launch, choose Traditional Chinese, Simplified Chinese, or English.
+5. The tool automatically searches for douyin.exe. If more than one location is found, choose the correct one. If none is found, select it manually.
+
+MAIN MENU
+[1] Silent mode: continuously monitors and optimizes in the background without showing the monitor window.
+[2] Direct monitor: shows live node detection and evaluation logs. Press Ctrl+C to stop.
+[3] Uninstall: stops the tool and removes its related startup settings and program files.
+[4] Settings.
+[0] Exit.
+
+SETTINGS
+- Start with Windows
+- Change language
+- Douyin executable path
+- Auto optimize on/off
+- Bad-node cooldown: 15 / 30 / 60 / 120 minutes
+- Clear local learned-node history
+- View currently avoided nodes
+- Restore defaults
+
+SILENT MODE
+When silent mode is enabled, the tool keeps working in the background without requiring the control window to stay open.
+To view live node status, open the tool again and choose Direct monitor.
+
+NOTES
+The purpose of this tool is to reduce slow loading, buffering, and repeated use of poor playback nodes, but it cannot guarantee completely buffer-free playback in every network environment.
+Actual playback quality can still be affected by location, ISP, VPN/accelerator use, Douyin service conditions, and current network quality.

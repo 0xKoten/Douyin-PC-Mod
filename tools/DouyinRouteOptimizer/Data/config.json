@@ -1,0 +1,7 @@
+{
+    "Language":  "zh-TW",
+    "DouyinPath":  "C:\\Program Files (x86)\\ByteDance\\douyin\\douyin.exe",
+    "Startup":  true,
+    "AutoOptimize":  true,
+    "CooldownMinutes":  30
+}

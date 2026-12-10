@@ -1,0 +1,1294 @@
+'use strict';
+
+const { UI_ELEMENT_META } = require('../core/config');
+
+/**
+ * Douyin PC 8.8.1 tailored multi-strategy selectors.
+ * Combines stable data-e2e hooks, xgplayer semantic tags, known IDs, and
+ * structural + text `data-dmod-role` attributes tagged dynamically on the live PC DOM.
+ */
+const ELEMENT_SELECTORS = {
+  // PC 框架導覽
+  sidebar: [
+    '#douyin-navigation',
+    '[data-e2e="douyin-navigation"]',
+    '[data-dmod-role="sidebar"]',
+  ],
+  sidebarPromo: [
+    '[data-dmod-role="sidebarPromo"]',
+  ],
+  sidebarFooter: [
+    '[data-dmod-role="sidebarFooter"]',
+  ],
+  header: [
+    '#douyin-header',
+    '[data-e2e="douyin-header"]',
+    '[data-dmod-role="header"]',
+  ],
+  headerTools: [
+    '[data-dmod-role="headerTools"]',
+  ],
+
+  // 右側互動欄（PC 8.8.1 由上至下：AI → 頭像 → 點讚 → 評論 → 收藏 → 分享 → 聽抖音 → 更多）
+  rightBar: [
+    '.positionBox',
+    '[data-e2e="video-side-bar"]',
+    '[data-dmod-role="rightBar"]',
+  ],
+  rightAI: [
+    '[data-e2e="ai-assistant"]',
+    '[data-dmod-role="rightAI"]',
+  ],
+  rightAvatar: [
+    '[data-e2e="feed-video-avatar"]',
+    '[data-e2e="video-player-avatar"]',
+    '[data-dmod-role="rightAvatar"]',
+  ],
+  rightDigg: [
+    '[data-e2e="video-player-digg"]',
+    '[data-dmod-role="rightDigg"]',
+  ],
+  rightComment: [
+    '[data-e2e="feed-comment-icon"]',
+    '[data-e2e="video-player-comment"]',
+    '[data-dmod-role="rightComment"]',
+  ],
+  rightCollect: [
+    '[data-e2e="video-player-collect"]',
+    '[data-dmod-role="rightCollect"]',
+  ],
+  rightShare: [
+    '[data-e2e="video-player-share"]',
+    '[data-e2e="video-share-container"]',
+    '[data-dmod-role="rightShare"]',
+  ],
+  rightListen: [
+    '[data-e2e="video-player-music"]',
+    '[data-e2e="music-disc"]',
+    '[data-dmod-role="rightListen"]',
+  ],
+  rightMore: [
+    '[data-e2e="video-player-more"]',
+    '[data-dmod-role="rightMore"]',
+  ],
+
+  // 左下角影片資訊
+  videoInfo: [
+    '.video-info-detail',
+    '[data-e2e="video-info-wrap"]',
+    '[data-dmod-role="videoInfo"]',
+  ],
+  videoAuthor: [
+    '[data-e2e="feed-video-nickname"]',
+    '.account-name',
+    '[data-dmod-role="videoAuthor"]',
+  ],
+  videoDesc: [
+    '[data-e2e="video-desc"]',
+    '[data-dmod-role="videoDesc"]',
+  ],
+  anchors: [
+    '[data-e2e="video-anchor"]',
+    '[data-e2e="feed-anchor"]',
+    '[data-e2e="video-mix-info"]',
+    '[data-e2e="video-music-info"]',
+    '[data-dmod-role="anchors"]',
+  ],
+
+  // 底部播放器控制列（PC 8.8.1）
+  playerControls: [
+    'xg-controls',
+    '.xgplayer-controls',
+    '[data-dmod-role="playerControls"]',
+  ],
+  progressBar: [
+    'xg-progress',
+    '.xgplayer-progress',
+    '[data-dmod-role="progressBar"]',
+  ],
+  controlsLeft: [
+    'xg-controls xg-left-grid',
+    'xg-controls .xg-left-grid',
+    '[data-dmod-role="controlsLeft"]',
+  ],
+  danmakuInput: [
+    '[data-dmod-role="danmakuInput"]',
+  ],
+  controlsRight: [
+    'xg-controls xg-right-grid',
+    'xg-controls .xg-right-grid',
+    '[data-dmod-role="controlsRight"]',
+  ],
+
+  // 畫面干擾與背景
+  danmaku: [
+    'xg-danmu',
+    '.danmu-container',
+    '[data-e2e="danmaku-container"]',
+    '[data-dmod-role="danmaku"]',
+  ],
+  switchArrows: [
+    '[data-e2e="video-switch-prev-arrow"]',
+    '[data-e2e="video-switch-next-arrow"]',
+    '.xgplayer-playswitch-tab',
+    '[data-dmod-role="switchArrows"]',
+  ],
+  gradientMask: [
+    '[data-dmod-role="gradientMask"]',
+  ],
+  blurBg: [
+    '[data-dmod-role="blurBg"]',
+  ],
+};
+
+// Elements normally controlled by Clean Screen
+const CLEAN_SCREEN_ELEMENT_IDS = [
+  'videoInfo',
+  'anchors',
+  'rightBar',
+  'playerControls',
+  'danmaku',
+  'switchArrows',
+  'gradientMask',
+];
+
+// Elements that should collapse layout (`display: none !important`) when explicitly set to `hide`
+// so hiding them doesn't leave an empty gap!
+const COLLAPSIBLE_ON_HIDE = new Set([
+  'sidebar',
+  'sidebarPromo',
+  'sidebarFooter',
+  'header',
+  'headerTools',
+  'rightAI',
+  'rightAvatar',
+  'rightDigg',
+  'rightComment',
+  'rightCollect',
+  'rightShare',
+  'rightListen',
+  'rightMore',
+  'videoAuthor',
+  'videoDesc',
+  'anchors',
+  'danmakuInput',
+  'controlsLeft',
+  'controlsRight',
+  'progressBar',
+  'blurBg',
+]);
+
+// Parent -> child relationships so setting an explicit override on a child doesn't get crushed by parent opacity/hide!
+const PARENT_CHILDREN_MAP = {
+  rightBar: ['rightAI', 'rightAvatar', 'rightDigg', 'rightComment', 'rightCollect', 'rightShare', 'rightListen', 'rightMore'],
+  videoInfo: ['videoAuthor', 'videoDesc', 'anchors'],
+  playerControls: ['progressBar', 'controlsLeft', 'danmakuInput', 'controlsRight'],
+};
+
+function selectorFor(id) {
+  const list = ELEMENT_SELECTORS[id];
+  return Array.isArray(list) ? list.join(', ') : '';
+}
+
+function generateRuleCss(selector, mode, opacity, hoverRestore, hoverOpacity, smoothTransition, collapseOnHide = false) {
+  if (!selector || mode === 'follow') return '';
+  const trans = smoothTransition ? 'transition: opacity 0.18s ease !important;' : '';
+
+  if (mode === 'hide') {
+    if (collapseOnHide) {
+      return `
+${selector} {
+  display: none !important;
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}`;
+    }
+    return `
+${selector} {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}`;
+  }
+
+  if (mode === 'transparent') {
+    const op = Math.max(0, Math.min(1, Number(opacity ?? 0.25)));
+    const hOp = Math.max(0, Math.min(1, Number(hoverOpacity ?? 0.96)));
+    let css = `
+${selector} {
+  opacity: ${op} !important;
+  visibility: visible !important;
+  ${trans}
+}`;
+    if (hoverRestore) {
+      const hoverSel = selector
+        .split(',')
+        .map((s) => `${s.trim()}:hover`)
+        .join(', ');
+      css += `
+${hoverSel} {
+  opacity: ${hOp} !important;
+}`;
+    }
+    return css;
+  }
+
+  if (mode === 'show') {
+    return `
+${selector} {
+  opacity: 1 !important;
+  visibility: visible !important;
+}`;
+  }
+
+  return '';
+}
+
+/**
+ * Builds Full-Window Splash Mode CSS (similar to mobile splash ad):
+ * - Video fills 100vw x 100vh edge-to-edge across the entire window
+ * - NO UI is deleted: Left Sidebar & Top Header float transparently on top of the video
+ *   and smoothly reveal on hover, keeping all navigation & window controls clickable!
+ */
+function buildSplashModeCss(cfg) {
+  const sp = cfg.splashMode || {};
+  if (!sp.enabled) return '';
+
+  const items = cfg.uiElements?.items || {};
+  const fit = sp.videoFit === 'contain' ? 'contain' : 'cover';
+  const posY = Math.max(0, Math.min(100, Number(sp.posY ?? 35)));
+  const chromeOp = Math.max(0, Math.min(1, Number(sp.chromeOpacity ?? 0.28)));
+  const hoverRestore = sp.chromeHoverRestore !== false;
+  const smooth = cfg.cleanScreen?.smoothTransition !== false ? 'transition: opacity 0.18s ease !important;' : '';
+  const sidebarPromoForcedShow = items.sidebarPromo?.mode === 'show';
+
+  let css = `
+/* === Full-Window Splash Mode (開屏鋪滿，不刪 UI) === */
+html.dmod-splash-active,
+html.dmod-splash-active body {
+  background: #000 !important;
+  overflow: hidden !important;
+}
+
+/* Prevent any ancestor transform/contain from trapping fixed splashStage */
+html.dmod-splash-active [data-dmod-role="splashUnconstrain"] {
+  transform: none !important;
+  filter: none !important;
+  backdrop-filter: none !important;
+  contain: none !important;
+  overflow: visible !important;
+  background: transparent !important;
+}
+
+/* Float Left Sidebar transparently ON TOP of the full-window video (UI NOT deleted!).
+   Uses measured --dmod-sidebar-top so nav items NEVER collide with the top-left 抖音 logo! */
+html.dmod-splash-active [data-dmod-role="sidebar"] {
+  position: fixed !important;
+  top: var(--dmod-sidebar-top, 60px) !important;
+  left: 0 !important;
+  bottom: 0 !important;
+  z-index: 600 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  opacity: ${chromeOp} !important;
+  pointer-events: none !important;
+  ${smooth}
+}
+
+/* Keep actual sidebar buttons/links clickable while empty lower-left space passes clicks to video/author */
+html.dmod-splash-active [data-dmod-role="sidebar"] a,
+html.dmod-splash-active [data-dmod-role="sidebar"] button,
+html.dmod-splash-active [data-dmod-role="sidebar"] [role="button"],
+html.dmod-splash-active [data-dmod-role="sidebar"] li,
+html.dmod-splash-active [data-dmod-role="sidebar"] svg {
+  pointer-events: auto !important;
+}
+
+/* Float Top-Left 抖音 Logo cleanly if it lives outside sidebar/header */
+html.dmod-splash-active [data-dmod-role="splashLogo"] {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  z-index: 615 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  opacity: ${chromeOp} !important;
+  ${smooth}
+}
+
+/* Float Top Header transparently ON TOP of the full-window video.
+   Uses measured --dmod-header-left + full remaining width so top-right (- □ ×) controls stay pinned to the right edge! */
+html.dmod-splash-active [data-dmod-role="header"] {
+  position: fixed !important;
+  top: 0 !important;
+  left: var(--dmod-header-left, 0px) !important;
+  right: 0 !important;
+  width: calc(100vw - var(--dmod-header-left, 0px)) !important;
+  max-width: none !important;
+  z-index: 610 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  opacity: ${chromeOp} !important;
+  ${smooth}
+}
+
+/* Move bottom-left sidebar footer (⚙️ ❓ 📄) up directly beneath 小游戏 so it NEVER blocks
+   the bottom-left Play/Pause button or @作者文案, while keeping settings clickable! */
+html.dmod-splash-active [data-dmod-role="sidebarFooter"] {
+  position: fixed !important;
+  top: var(--dmod-sidebar-footer-top, 460px) !important;
+  bottom: auto !important;
+  left: 0 !important;
+  z-index: 605 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  opacity: ${chromeOp} !important;
+  pointer-events: auto !important;
+  ${smooth}
+}
+
+html.dmod-splash-active [data-dmod-role="sidebarFooter"] > div {
+  background: transparent !important;
+  background-color: transparent !important;
+}
+
+/* Strip opaque dark solid backdrops inside Sidebar & Header while keeping buttons/search box readable */
+html.dmod-splash-active [data-dmod-role="splashChromeBg"],
+html.dmod-splash-active [data-dmod-role="sidebar"] > div,
+html.dmod-splash-active [data-dmod-role="header"] > div {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  border-color: transparent !important;
+}
+
+/* Expand the outer feed stage to exact 100vw x 100vh (only when video feed is present).
+   IMPORTANT: Never override transform/position on the inner slide track or slides so Douyin's
+   native up/down video swiping continues to work smoothly! */
+html.dmod-splash-active [data-dmod-role="splashStage"]:has([data-e2e="feed-active-video"]) {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  max-width: 100vw !important;
+  max-height: 100vh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  overflow: hidden !important;
+  z-index: 10 !important;
+}
+
+/* Expand non-sliding intermediate wrappers above the slide track so #slidelist gets full 100vh */
+html.dmod-splash-active [data-dmod-role="splashInner"]:has([data-e2e="feed-active-video"]),
+html.dmod-splash-active [data-dmod-role="feedShell"]:has([data-e2e="feed-active-video"]),
+html.dmod-splash-active #slidelist:has([data-e2e="feed-active-video"]) {
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+}
+
+/* Remove rounded corners/margins on slides and fill player & video 100% of each slide */
+html.dmod-splash-active [data-e2e="feed-active-video"],
+html.dmod-splash-active [data-e2e="feed-active-video"] .xgplayer,
+html.dmod-splash-active [data-e2e="feed-active-video"] xg-video-container {
+  border-radius: 0 !important;
+}
+
+html.dmod-splash-active [data-e2e="feed-active-video"] .xgplayer,
+html.dmod-splash-active [data-e2e="feed-active-video"] xg-video-container {
+  width: 100% !important;
+  height: 100% !important;
+  top: 0 !important;
+  bottom: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  padding: 0 !important;
+}
+
+html.dmod-splash-active [data-e2e="feed-active-video"] video,
+html.dmod-splash-active [data-e2e="feed-active-video"] xg-video-container video,
+html.dmod-splash-active .xgplayer video {
+  position: absolute !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  max-width: none !important;
+  max-height: none !important;
+  margin: 0 !important;
+  object-fit: ${fit} !important;
+  object-position: center ${fit === 'cover' ? posY + '%' : '50%'} !important;
+}`;
+
+  if (fit === 'cover') {
+    css += `
+html.dmod-splash-active [data-dmod-role="blurBg"] {
+  display: none !important;
+}`;
+  }
+
+  if (hoverRestore) {
+    css += `
+html.dmod-splash-active [data-dmod-role="sidebar"]:hover,
+html.dmod-splash-active [data-dmod-role="sidebarFooter"]:hover,
+html.dmod-splash-active [data-dmod-role="header"]:hover,
+html.dmod-splash-active [data-dmod-role="splashLogo"]:hover {
+  opacity: 0.96 !important;
+}`;
+  }
+
+  if (!sidebarPromoForcedShow) {
+    css += `
+html.dmod-splash-active [data-dmod-role="sidebarPromo"] {
+  display: none !important;
+}`;
+  }
+
+  if (sp.videoInfoAlignLeft !== false) {
+    css += `
+html.dmod-splash-active .video-info-detail,
+html.dmod-splash-active [data-e2e="video-info-wrap"],
+html.dmod-splash-active [data-dmod-role="videoInfo"] {
+  left: 16px !important;
+  margin-left: 0 !important;
+  padding-left: 0 !important;
+}`;
+  } else {
+    css += `
+html.dmod-splash-active .video-info-detail,
+html.dmod-splash-active [data-e2e="video-info-wrap"],
+html.dmod-splash-active [data-dmod-role="videoInfo"] {
+  padding-left: 168px !important;
+}`;
+  }
+
+  return css;
+}
+
+/**
+ * Generates the complete dynamic stylesheet for Splash Mode, Clean Screen (with transparency),
+ * and Independent Per-UI Element overrides (tailored to Douyin PC 8.8.1).
+ */
+function buildUiControlCss(cfg) {
+  const cs = cfg.cleanScreen || {};
+  const uiCfg = cfg.uiElements || {};
+  const items = uiCfg.items || {};
+  const customRules = Array.isArray(uiCfg.customRules) ? uiCfg.customRules : [];
+
+  const blocks = [];
+
+  // 0. Full-Window Splash Mode baseline (emitted first so independent UI overrides still take priority)
+  const splashCss = buildSplashModeCss(cfg);
+  if (splashCss) blocks.push(splashCss);
+
+  // 1. Clean Screen baseline rules (apply to CLEAN_SCREEN_ELEMENT_IDS whose mode === 'follow')
+  if (cs.keepClean) {
+    const cleanMode = cs.transparentMode ? 'transparent' : 'hide';
+    const cleanOpacity = cs.transparentMode ? cs.opacity : 0;
+
+    for (const id of CLEAN_SCREEN_ELEMENT_IDS) {
+      const itemCfg = items[id] || { mode: 'follow' };
+      if (itemCfg.mode && itemCfg.mode !== 'follow') continue;
+
+      // If any child of this parent container has an independent override (e.g. show/transparent/hide),
+      // apply clean screen to the remaining 'follow' children instead of dimming the parent wrapper!
+      const childIds = PARENT_CHILDREN_MAP[id];
+      if (childIds) {
+        const hasChildOverride = childIds.some(
+          (cid) => items[cid] && items[cid].mode && items[cid].mode !== 'follow'
+        );
+        if (hasChildOverride) {
+          for (const cid of childIds) {
+            if (!items[cid] || items[cid].mode === 'follow') {
+              blocks.push(
+                generateRuleCss(
+                  selectorFor(cid),
+                  cleanMode,
+                  cleanOpacity,
+                  cs.hoverRestore,
+                  cs.hoverOpacity,
+                  cs.smoothTransition,
+                  false
+                )
+              );
+            }
+          }
+          continue;
+        }
+      }
+
+      blocks.push(
+        generateRuleCss(
+          selectorFor(id),
+          cleanMode,
+          cleanOpacity,
+          cs.hoverRestore,
+          cs.hoverOpacity,
+          cs.smoothTransition,
+          false
+        )
+      );
+    }
+
+    // Override Douyin's own native clean-screen CSS hiding if transparentMode is enabled
+    if (cs.transparentMode) {
+      const op = Math.max(0, Math.min(1, Number(cs.opacity ?? 0.22)));
+      blocks.push(`
+.xgplayer-immersive .video-info-detail,
+.xgplayer-immersive .positionBox,
+.xgplayer-immersive [data-dmod-role="videoInfo"],
+.xgplayer-immersive [data-dmod-role="rightBar"] {
+  opacity: ${op} !important;
+  visibility: visible !important;
+}`);
+    }
+  }
+
+  // Keep full-viewport non-interactive overlays click-through so double-click heart animation always works!
+  blocks.push(`
+xg-danmu, .danmu-container, [data-e2e="danmaku-container"], [data-dmod-role="gradientMask"], [data-dmod-role="blurBg"] {
+  pointer-events: none !important;
+}`);
+
+  // 2. Independent UI element rules (completely independent of Clean Screen!)
+  for (const meta of UI_ELEMENT_META) {
+    const itemCfg = items[meta.id];
+    if (!itemCfg || !itemCfg.mode || itemCfg.mode === 'follow') continue;
+    blocks.push(
+      generateRuleCss(
+        selectorFor(meta.id),
+        itemCfg.mode,
+        itemCfg.opacity,
+        cs.hoverRestore !== false,
+        cs.hoverOpacity ?? 0.96,
+        cs.smoothTransition !== false,
+        COLLAPSIBLE_ON_HIDE.has(meta.id)
+      )
+    );
+  }
+
+  // 3. User custom Element Picker rules
+  for (const rule of customRules) {
+    if (!rule || !rule.selector || !rule.mode || rule.mode === 'follow') continue;
+    blocks.push(
+      generateRuleCss(
+        rule.selector,
+        rule.mode,
+        rule.opacity,
+        cs.hoverRestore !== false,
+        cs.hoverOpacity ?? 0.96,
+        cs.smoothTransition !== false,
+        true
+      )
+    );
+  }
+
+  // Never hide or dim our own plugin UI!
+  blocks.push(`
+#dmod-root, #dmod-root * {
+  visibility: visible;
+}`);
+
+  return blocks.filter(Boolean).join('\n');
+}
+
+class UiElementsController {
+  constructor({ configStore, onToast }) {
+    this.configStore = configStore;
+    this.onToast = onToast || (() => {});
+    this.styleEl = null;
+    this.observer = null;
+    this._tagTimer = null;
+    this._pickerActive = false;
+    this._pickerCleanup = null;
+  }
+
+  init() {
+    if (typeof document === 'undefined') return;
+    this._ensureStyleElement();
+    this.applyStyles();
+    this._startDomTagger();
+
+    this.configStore.subscribe(() => {
+      this.applyStyles();
+    });
+  }
+
+  _ensureStyleElement() {
+    if (this.styleEl && this.styleEl.isConnected) return this.styleEl;
+    let el = document.getElementById('dmod-ui-control-style');
+    if (!el) {
+      el = document.createElement('style');
+      el.id = 'dmod-ui-control-style';
+      (document.head || document.documentElement).appendChild(el);
+    }
+    this.styleEl = el;
+    return el;
+  }
+
+  applyStyles() {
+    if (typeof document === 'undefined') return;
+    const cfg = this.configStore.get();
+    const prevSplash = this._lastSplashEnabled;
+    const nowSplash = Boolean(cfg.splashMode?.enabled);
+    this._lastSplashEnabled = nowSplash;
+
+    // Ensure DOM roles (sidebar, header, splashStage, splashUnconstrain) are freshly tagged
+    if (nowSplash || prevSplash !== nowSplash) {
+      this.tagDomElements();
+    }
+
+    const styleEl = this._ensureStyleElement();
+    styleEl.textContent = buildUiControlCss(cfg);
+
+    const root = document.documentElement;
+    if (root) {
+      root.classList.toggle('dmod-clean-active', Boolean(cfg.cleanScreen?.keepClean));
+      root.classList.toggle(
+        'dmod-clean-transparent',
+        Boolean(cfg.cleanScreen?.keepClean && cfg.cleanScreen?.transparentMode)
+      );
+      root.classList.toggle('dmod-splash-active', nowSplash);
+      root.classList.toggle('dmod-splash-cover', Boolean(nowSplash && cfg.splashMode?.videoFit !== 'contain'));
+    }
+
+    // Trigger resize so Douyin's feed/xgplayer recalculates slide dimensions immediately to 100vh
+    if (prevSplash !== undefined && prevSplash !== nowSplash) {
+      setTimeout(() => {
+        this.tagDomElements();
+        try { window.dispatchEvent(new Event('resize')); } catch (_) {}
+      }, 50);
+      setTimeout(() => {
+        try { window.dispatchEvent(new Event('resize')); } catch (_) {}
+      }, 260);
+    }
+  }
+
+  _tagIfUnset(el, role) {
+    if (!el || el.nodeType !== 1 || el.closest('#dmod-root')) return;
+    if (el.getAttribute('data-dmod-role') !== role) {
+      el.setAttribute('data-dmod-role', role);
+    }
+  }
+
+  _isOpaqueDarkBg(el) {
+    try {
+      const bg = window.getComputedStyle(el).backgroundColor || '';
+      const m = bg.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\)/);
+      if (!m) return false;
+      const a = m[4] === undefined ? 1 : Number(m[4]);
+      if (a < 0.35) return false;
+      const r = Number(m[1]), g = Number(m[2]), b = Number(m[3]);
+      // Dark Douyin chrome backgrounds (#161722 / #0f1018 / #181925 etc.)
+      return r < 65 && g < 65 && b < 85;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  _findSidebarByGeometry() {
+    const direct = document.querySelector('#douyin-navigation, [data-e2e="douyin-navigation"], [data-dmod-role="sidebar"]');
+    if (direct) return direct;
+    const vh = window.innerHeight || 720;
+    const candidates = document.querySelectorAll('nav, aside, div');
+    let best = null;
+    let bestWidth = Infinity;
+    for (let i = 0; i < Math.min(candidates.length, 350); i++) {
+      const el = candidates[i];
+      if (el.closest('#dmod-root') || el.querySelector('video')) continue;
+      const r = el.getBoundingClientRect();
+      if (r.left > 16 || r.width < 56 || r.width > 260 || r.height < vh * 0.55) continue;
+      const txt = el.textContent || '';
+      if ((txt.includes('推荐') || txt.includes('推薦')) && (txt.includes('关注') || txt.includes('關注') || txt.includes('精选') || txt.includes('精選'))) {
+        if (r.width < bestWidth) {
+          bestWidth = r.width;
+          best = el;
+        }
+      }
+    }
+    return best;
+  }
+
+  _findHeaderByGeometry(nav) {
+    const direct = document.querySelector('#douyin-header, [data-e2e="douyin-header"], [data-dmod-role="header"]');
+    if (direct) return direct;
+    const vw = window.innerWidth || 1280;
+    const candidates = document.querySelectorAll('header, div');
+    let best = null;
+    let bestHeight = Infinity;
+    for (let i = 0; i < Math.min(candidates.length, 350); i++) {
+      const el = candidates[i];
+      if (el.closest('#dmod-root') || el === nav || (nav && nav.contains(el)) || el.querySelector('video')) continue;
+      const r = el.getBoundingClientRect();
+      if (r.top > 16 || r.height < 36 || r.height > 96 || r.width < vw * 0.45) continue;
+      const txt = el.textContent || '';
+      const hasSearch = Boolean(el.querySelector('input')) || txt.includes('搜索') || txt.includes('搜尋');
+      const hasTools = txt.includes('充钻石') || txt.includes('投稿') || txt.includes('通知');
+      if (hasSearch || hasTools) {
+        if (r.height < bestHeight) {
+          bestHeight = r.height;
+          best = el;
+        }
+      }
+    }
+    return best;
+  }
+
+  /**
+   * Douyin PC 8.8.1 Structural + Geometry + Text DOM Tagger:
+   * Accurately identifies PC client UI regions even when IDs or CSS module classes change.
+   */
+  tagDomElements() {
+    if (typeof document === 'undefined') return;
+    try {
+      const vw = window.innerWidth || 1280;
+      const vh = window.innerHeight || 720;
+
+      // ===== 1. Left Navigation Sidebar & "下载抖音精选" Promo =====
+      const nav = this._findSidebarByGeometry();
+      if (nav) {
+        // Measure native top offset BEFORE applying fixed Splash positioning so sidebar NEVER overlaps top-left 抖音 logo!
+        if (!nav.hasAttribute('data-dmod-role')) {
+          const navRect = nav.getBoundingClientRect();
+          const hasLogoInside =
+            (nav.textContent || '').trim().startsWith('抖音') ||
+            Boolean(nav.querySelector('a[href="/"], [class*="logo" i]'));
+          const safeTop = navRect.top >= 36 ? Math.round(navRect.top) : hasLogoInside ? 0 : 60;
+          document.documentElement.style.setProperty('--dmod-sidebar-top', `${safeTop}px`);
+        }
+        this._tagIfUnset(nav, 'sidebar');
+
+        // Mark opaque dark background wrappers inside sidebar for transparent Splash Mode
+        const navDivs = nav.querySelectorAll('div, nav, aside');
+        for (let i = 0; i < Math.min(navDivs.length, 40); i++) {
+          const d = navDivs[i];
+          if (d.hasAttribute('data-dmod-role')) continue;
+          const r = d.getBoundingClientRect();
+          if (r.width >= 60 && r.height >= vh * 0.4 && this._isOpaqueDarkBg(d)) {
+            this._tagIfUnset(d, 'splashChromeBg');
+          }
+        }
+
+        // Find "下载抖音精选" promo card inside sidebar (robust match across nested spans/icons)
+        const promoCandidates = nav.querySelectorAll('div, a, button, span');
+        for (const el of promoCandidates) {
+          if (el.children.length > 5) continue;
+          const t = (el.textContent || '').replace(/\s+/g, '').trim();
+          if (t === '下载抖音精选' || t === '下載抖音精選' || t.includes('下载抖音精选') || t.includes('下載抖音精選')) {
+            // Walk up to the whole promo card container without swallowing main nav items
+            let card = el;
+            for (let d = 0; d < 5 && card.parentElement && card.parentElement !== nav; d++) {
+              const p = card.parentElement;
+              const pTxt = (p.textContent || '').trim();
+              const pr = p.getBoundingClientRect();
+              if (
+                pr.width > 50 &&
+                pr.width < 240 &&
+                pr.height >= 24 &&
+                pr.height <= 96 &&
+                !pTxt.includes('小游戏') &&
+                !pTxt.includes('推荐') &&
+                !pTxt.includes('精选\n')
+              ) {
+                card = p;
+              } else {
+                break;
+              }
+            }
+            const r = card.getBoundingClientRect();
+            if (r.width > 50 && r.width < 240 && r.height >= 22 && r.height <= 100) {
+              this._tagIfUnset(card, 'sidebarPromo');
+            }
+          }
+        }
+
+        // Measure bottom of last main nav menu item ("小游戏" / "短剧" / "放映厅") so we can dock
+        // the bottom-left 3-icon footer (⚙️ ❓ 📄) neatly underneath it instead of over Play/Pause!
+        let lastMenuBottom = 0;
+        for (const el of nav.querySelectorAll('a, div, li')) {
+          if (el.children.length > 4) continue;
+          const t = (el.textContent || '').trim();
+          if (t === '小游戏' || t === '小遊戲' || t === '短剧' || t === '短劇' || t === '放映厅' || t === '放映廳') {
+            const r = el.getBoundingClientRect();
+            if (r.bottom > lastMenuBottom && r.bottom < vh * 0.78) {
+              lastMenuBottom = Math.round(r.bottom);
+            }
+          }
+        }
+        if (lastMenuBottom > 180) {
+          document.documentElement.style.setProperty('--dmod-sidebar-footer-top', `${lastMenuBottom + 14}px`);
+        }
+
+        // Find bottom-left 3-icon footer (⚙️ 設定 / ❓ 常見問題 / 📄 意見回饋) inside or near sidebar
+        if (!document.querySelector('[data-dmod-role="sidebarFooter"]')) {
+          const footerScope = nav.querySelectorAll('div, footer');
+          let bestFooter = null;
+          let bestArea = 0;
+          for (const el of footerScope) {
+            if (el.closest('#dmod-root') || el.closest('xg-controls') || el.hasAttribute('data-dmod-role')) continue;
+            const r = el.getBoundingClientRect();
+            if (r.left > 24 || r.bottom < vh - 26 || r.width < 68 || r.width > 230 || r.height < 26 || r.height > 78) continue;
+            const txt = (el.textContent || '').trim();
+            if (txt.includes(':') || txt.includes('/') || txt.includes('推荐') || txt.includes('小游戏')) continue;
+            if (el.querySelectorAll('svg').length < 2) continue;
+            const area = r.width * r.height;
+            if (area > bestArea) {
+              bestArea = area;
+              bestFooter = el;
+            }
+          }
+          if (bestFooter) {
+            this._tagIfUnset(bestFooter, 'sidebarFooter');
+          }
+        }
+      }
+
+      // ===== 2. Top Header & Top-Right Tools (充钻石 / 壁纸 / 通知 / 消息 / 投稿) =====
+      const header = this._findHeaderByGeometry(nav);
+      if (header) {
+        // Measure native left offset BEFORE applying fixed Splash positioning so (- □ ×) stays pinned to far right edge!
+        if (!header.hasAttribute('data-dmod-role')) {
+          const hRect = header.getBoundingClientRect();
+          const safeLeft = hRect.left >= 0 && hRect.left <= 280 ? Math.round(hRect.left) : 0;
+          document.documentElement.style.setProperty('--dmod-header-left', `${safeLeft}px`);
+        }
+        this._tagIfUnset(header, 'header');
+
+        // If header starts to the right of the top-left 抖音 logo, find & float that logo cleanly on top too
+        const hLeft = parseInt(document.documentElement.style.getPropertyValue('--dmod-header-left') || '0', 10);
+        if (hLeft >= 40 && !document.querySelector('[data-dmod-role="splashLogo"]')) {
+          const logoEls = document.querySelectorAll('a, div, header');
+          for (let i = 0; i < Math.min(logoEls.length, 200); i++) {
+            const el = logoEls[i];
+            if (el.closest('#dmod-root') || el === nav || el === header || el.contains(header) || el.contains(nav)) continue;
+            const r = el.getBoundingClientRect();
+            if (r.left <= 16 && r.top <= 16 && r.width >= 48 && r.width <= hLeft + 24 && r.height >= 28 && r.height <= 80) {
+              if (el.querySelector('svg, img') || (el.textContent || '').includes('抖音')) {
+                this._tagIfUnset(el, 'splashLogo');
+                break;
+              }
+            }
+          }
+        }
+        const hDivs = header.querySelectorAll('div, header');
+        for (let i = 0; i < Math.min(hDivs.length, 40); i++) {
+          const d = hDivs[i];
+          if (d.hasAttribute('data-dmod-role')) continue;
+          const r = d.getBoundingClientRect();
+          if (r.width >= vw * 0.4 && r.height >= 36 && r.height <= 96 && this._isOpaqueDarkBg(d)) {
+            this._tagIfUnset(d, 'splashChromeBg');
+          }
+        }
+        const spans = header.querySelectorAll('div, ul, nav');
+        for (const el of spans) {
+          const t = (el.textContent || '').trim();
+          if (t.includes('充钻石') && t.includes('投稿') && el.getBoundingClientRect().width < 520) {
+            this._tagIfUnset(el, 'headerTools');
+            break;
+          }
+        }
+      }
+
+      // ===== 2.5 Full-Window Splash Stage & Non-Sliding Inner Wrappers =====
+      const activeFeed = document.querySelector('[data-e2e="feed-active-video"]');
+      if (activeFeed) {
+        // Walk up from activeFeed to find the highest container that holds the feed/player
+        // WITHOUT containing the left sidebar or top header!
+        const chain = [];
+        let cur = activeFeed;
+        let stage = null;
+        while (cur && cur !== document.body && cur !== document.documentElement) {
+          const containsChrome = (nav && cur.contains(nav)) || (header && cur.contains(header));
+          if (containsChrome) break;
+          chain.push(cur);
+          stage = cur;
+          cur = cur.parentElement;
+        }
+        if (stage && stage !== document.body) {
+          const isNewStage = stage.getAttribute('data-dmod-role') !== 'splashStage';
+          this._tagIfUnset(stage, 'splashStage');
+          if (isNewStage && this.configStore.get().splashMode?.enabled) {
+            setTimeout(() => {
+              try { window.dispatchEvent(new Event('resize')); } catch (_) {}
+            }, 80);
+          }
+
+          // Identify the sliding track (any element with transform != none or multiple video slides)
+          // and ONLY tag containers strictly ABOVE the sliding track as splashInner!
+          let trackIdx = 1; // at minimum, activeFeed.parentElement is inside the slide track
+          for (let i = 1; i < chain.length - 1; i++) {
+            const node = chain[i];
+            const cs = window.getComputedStyle(node);
+            const hasTransform = cs.transform && cs.transform !== 'none';
+            const multiVideoChildren = node.querySelectorAll('video').length > 1 && node.children.length >= 2;
+            if (hasTransform || multiVideoChildren) {
+              trackIdx = Math.max(trackIdx, i);
+            }
+          }
+
+          for (let i = trackIdx + 1; i < chain.length - 1; i++) {
+            const node = chain[i];
+            if (node.hasAttribute('data-dmod-role')) continue;
+            const r = node.getBoundingClientRect();
+            if (r.width > 300 && r.height > 200) {
+              this._tagIfUnset(node, 'splashInner');
+            }
+          }
+
+          // Unconstrain any ancestor above stage that has transform/contain/filter which could trap position:fixed
+          let anc = stage.parentElement;
+          while (anc && anc !== document.body && anc !== document.documentElement) {
+            if (!anc.hasAttribute('data-dmod-role')) {
+              const cs = window.getComputedStyle(anc);
+              if (
+                (cs.transform && cs.transform !== 'none') ||
+                (cs.filter && cs.filter !== 'none') ||
+                (cs.contain && cs.contain !== 'none')
+              ) {
+                this._tagIfUnset(anc, 'splashUnconstrain');
+              }
+            }
+            anc = anc.parentElement;
+          }
+        }
+      }
+
+      // ===== 3. Right Action Bar & ALL 8 PC Buttons (AI, Avatar, Digg, Comment, Collect, Share, 听抖音, More) =====
+      const diggBtns = document.querySelectorAll('[data-e2e="video-player-digg"]');
+      for (const digg of diggBtns) {
+        this._tagIfUnset(digg, 'rightDigg');
+
+        // Walk up to find the vertical right-bar container (children >= 4, narrow column on the right)
+        let bar = digg.parentElement;
+        for (let d = 0; d < 4 && bar; d++) {
+          const r = bar.getBoundingClientRect();
+          if (bar.children.length >= 4 && r.width > 30 && r.width < 150 && r.height > 180) {
+            break;
+          }
+          bar = bar.parentElement;
+        }
+
+        if (bar && bar.children.length >= 4 && !bar.querySelector('video')) {
+          this._tagIfUnset(bar, 'rightBar');
+          const children = Array.from(bar.children);
+          const diggIdx = children.findIndex((c) => c === digg || c.contains(digg));
+
+          children.forEach((child, idx) => {
+            if (child.closest('#dmod-root') || child.classList.contains('dmod-rightbar-collects')) return;
+            const txt = (child.textContent || '').trim();
+
+            if (child === digg || child.contains(digg)) {
+              this._tagIfUnset(child, 'rightDigg');
+            } else if (child.matches('[data-e2e="feed-comment-icon"], [data-e2e="video-player-comment"]') || child.querySelector('[data-e2e="feed-comment-icon"], [data-e2e="video-player-comment"]')) {
+              this._tagIfUnset(child, 'rightComment');
+            } else if (child.matches('[data-e2e="video-player-collect"]') || child.querySelector('[data-e2e="video-player-collect"]')) {
+              this._tagIfUnset(child, 'rightCollect');
+            } else if (child.matches('[data-e2e="video-player-share"], [data-e2e="video-share-container"]') || child.querySelector('[data-e2e="video-player-share"], [data-e2e="video-share-container"]')) {
+              this._tagIfUnset(child, 'rightShare');
+            } else if (txt.includes('听抖音') || txt.includes('聽抖音') || child.querySelector('[data-e2e="video-player-music"], [data-e2e="music-disc"]')) {
+              this._tagIfUnset(child, 'rightListen');
+            } else if (/\bAI\b/i.test(txt) || child.querySelector('[data-e2e="ai-assistant"]')) {
+              this._tagIfUnset(child, 'rightAI');
+            } else if (diggIdx >= 1 && idx === diggIdx - 1) {
+              // Directly above Digg is always the Author Avatar + Follow (+)
+              this._tagIfUnset(child, 'rightAvatar');
+            } else if (diggIdx >= 2 && idx < diggIdx - 1) {
+              // Above Avatar (topmost icon on PC 8.8.1) is the AI button!
+              this._tagIfUnset(child, 'rightAI');
+            } else if (idx === children.length - 1 && !/\d/.test(txt)) {
+              // Bottom-most button with no count is "..." More
+              this._tagIfUnset(child, 'rightMore');
+            }
+          });
+        }
+      }
+
+      // ===== 4. Bottom-Left Video Info (Overall, Author+Date, Desc+Hashtags, Anchors) =====
+      const descs = document.querySelectorAll('[data-e2e="video-desc"]');
+      for (const desc of descs) {
+        this._tagIfUnset(desc, 'videoDesc');
+        const wrap = desc.closest('.video-info-detail, [data-e2e="video-info-wrap"]') || desc.parentElement?.parentElement;
+        if (wrap && !wrap.querySelector('video')) {
+          this._tagIfUnset(wrap, 'videoInfo');
+          // Tag Author + Date row (starts with @ or has nickname e2e)
+          const authorEl =
+            wrap.querySelector('[data-e2e="feed-video-nickname"], .account-name') ||
+            Array.from(wrap.children).find((c) => (c.textContent || '').trim().startsWith('@') && !c.contains(desc));
+          if (authorEl) {
+            const authorRow = authorEl.parentElement && authorEl.parentElement !== wrap && !authorEl.parentElement.contains(desc)
+              ? authorEl.parentElement
+              : authorEl;
+            this._tagIfUnset(authorRow, 'videoAuthor');
+          }
+          // Tag music/anchor rows inside videoInfo
+          for (const child of Array.from(wrap.children)) {
+            if (child.hasAttribute('data-dmod-role') || child.contains(desc)) continue;
+            const t = (child.textContent || '').trim();
+            if (t && !t.startsWith('@')) {
+              this._tagIfUnset(child, 'anchors');
+            }
+          }
+        }
+      }
+
+      // ===== 5. Bottom Player Control Bar (PC 8.8.1: Left Play/Time, Danmaku Input, Right Toggles) =====
+      const controlsList = document.querySelectorAll('xg-controls, .xgplayer-controls');
+      for (const ctrl of controlsList) {
+        this._tagIfUnset(ctrl, 'playerControls');
+        const leftGrid = ctrl.querySelector('xg-left-grid, .xg-left-grid');
+        if (leftGrid) this._tagIfUnset(leftGrid, 'controlsLeft');
+        const rightGrid = ctrl.querySelector('xg-right-grid, .xg-right-grid');
+        if (rightGrid) this._tagIfUnset(rightGrid, 'controlsRight');
+
+        // Detect Danmaku Input Bar ("发一条友好的弹幕吧" + 弹开关 + 发送)
+        const danmuCandidates = ctrl.querySelectorAll('div, form, xg-icon');
+        for (const el of danmuCandidates) {
+          if (el.hasAttribute('data-dmod-role')) continue;
+          const t = (el.textContent || '').trim();
+          const hasInput = Boolean(el.querySelector('input[placeholder*="弹幕"], input[placeholder*="彈幕"]'));
+          if ((hasInput || t.includes('发一条友好的弹幕吧') || t.includes('發一條友好的彈幕吧')) && !t.includes('连播') && !t.includes('倍速')) {
+            const r = el.getBoundingClientRect();
+            if (r.width > 160 && r.width < 850 && r.height >= 24 && r.height <= 64) {
+              // Prefer the highest wrapper that stays inside xg-inner-controls and doesn't contain play/time or 连播
+              if (!el.parentElement || (el.parentElement.textContent || '').includes('连播') || (el.parentElement.textContent || '').includes('/')) {
+                this._tagIfUnset(el, 'danmakuInput');
+              }
+            }
+          }
+        }
+      }
+
+      // ===== 6. Gradient Masks & Blurred Side Background =====
+      const active = document.querySelector('[data-e2e="feed-active-video"]');
+      if (active) {
+        const divs = active.querySelectorAll('div, canvas, img');
+        for (let i = 0; i < Math.min(divs.length, 100); i++) {
+          const d = divs[i];
+          if (d.hasAttribute('data-dmod-role') || d.closest('#dmod-root')) continue;
+          const styleAttr = d.getAttribute('style') || '';
+          const cls = typeof d.className === 'string' ? d.className : '';
+
+          // Blurred side background behind vertical videos
+          if (
+            (d.tagName === 'IMG' || d.tagName === 'CANVAS' || d.tagName === 'DIV') &&
+            (/blur/i.test(styleAttr) || /blur-bg|video-blur|gauss/i.test(cls))
+          ) {
+            const r = d.getBoundingClientRect();
+            if (r.width > 400 && r.height > 300) {
+              this._tagIfUnset(d, 'blurBg');
+              continue;
+            }
+          }
+
+          if (d.tagName === 'DIV' && d.children.length === 0) {
+            if (styleAttr.includes('linear-gradient') || /shadow|mask|gradient/i.test(cls)) {
+              const rect = d.getBoundingClientRect();
+              if (rect.width > 200 && rect.height > 40 && rect.height < 420) {
+                this._tagIfUnset(d, 'gradientMask');
+              }
+            }
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
+  _startDomTagger() {
+    this.tagDomElements();
+    const scheduleTag = () => {
+      if (this._tagTimer) return;
+      this._tagTimer = setTimeout(() => {
+        this._tagTimer = null;
+        this.tagDomElements();
+      }, 280);
+    };
+    this.observer = new MutationObserver(scheduleTag);
+    this.observer.observe(document.documentElement, {
+      childList: true,
+      subtree: true,
+    });
+  }
+
+  static buildSelectorForElement(el) {
+    if (!el || el.nodeType !== 1) return '';
+    if (el.id && !/^\d/.test(el.id) && !el.id.startsWith('dmod-')) {
+      return `#${CSS.escape(el.id)}`;
+    }
+    const e2e = el.getAttribute('data-e2e');
+    if (e2e) return `[data-e2e="${e2e.replace(/"/g, '\\"')}"]`;
+
+    const tag = el.tagName.toLowerCase();
+    const stableClasses = Array.from(el.classList || []).filter(
+      (c) => c && !c.startsWith('dmod-') && !/^[a-zA-Z0-9_-]{18,}$/.test(c)
+    );
+    if (stableClasses.length > 0) {
+      return `${tag}.${stableClasses.slice(0, 2).map((c) => CSS.escape(c)).join('.')}`;
+    }
+
+    const parts = [];
+    let cur = el;
+    let depth = 0;
+    while (cur && cur.nodeType === 1 && depth < 3) {
+      const p = cur.parentElement;
+      if (!p) break;
+      const curE2e = cur.getAttribute('data-e2e');
+      if (curE2e) {
+        parts.unshift(`[data-e2e="${curE2e.replace(/"/g, '\\"')}"]`);
+        break;
+      }
+      const siblings = Array.from(p.children).filter((c) => c.tagName === cur.tagName);
+      const idx = siblings.indexOf(cur) + 1;
+      parts.unshift(siblings.length > 1 ? `${cur.tagName.toLowerCase()}:nth-of-type(${idx})` : cur.tagName.toLowerCase());
+      cur = p;
+      depth++;
+    }
+    return parts.join(' > ');
+  }
+
+  startElementPicker(onPicked) {
+    if (this._pickerActive || typeof document === 'undefined') return;
+    this._pickerActive = true;
+
+    const highlight = document.createElement('div');
+    highlight.id = 'dmod-picker-highlight';
+    Object.assign(highlight.style, {
+      position: 'fixed',
+      zIndex: '2147483645',
+      pointerEvents: 'none',
+      border: '2px solid #fe2c55',
+      background: 'rgba(254, 44, 85, 0.16)',
+      borderRadius: '6px',
+      transition: 'all 0.06s ease',
+      display: 'none',
+    });
+
+    const tip = document.createElement('div');
+    tip.id = 'dmod-picker-tip';
+    Object.assign(tip.style, {
+      position: 'fixed',
+      top: '14px',
+      left: '50%',
+      transform: 'translateX(-50%)',
+      zIndex: '2147483646',
+      background: 'rgba(22, 23, 34, 0.95)',
+      color: '#fff',
+      padding: '8px 16px',
+      borderRadius: '999px',
+      border: '1px solid #fe2c55',
+      fontSize: '13px',
+      fontFamily: 'system-ui, "Microsoft JhengHei", sans-serif',
+      boxShadow: '0 8px 24px rgba(0,0,0,0.45)',
+      pointerEvents: 'none',
+    });
+    tip.textContent = '🎯 移動滑鼠點選要控制的畫面元素（按 ESC 取消）';
+
+    const host = document.fullscreenElement || document.webkitFullscreenElement || document.body;
+    host.appendChild(highlight);
+    host.appendChild(tip);
+
+    let hovered = null;
+
+    const cleanup = () => {
+      this._pickerActive = false;
+      document.removeEventListener('mousemove', onMove, true);
+      document.removeEventListener('click', onClick, true);
+      document.removeEventListener('keydown', onKey, true);
+      highlight.remove();
+      tip.remove();
+      this._pickerCleanup = null;
+    };
+
+    const onMove = (e) => {
+      const target = e.target;
+      if (!target || target.closest('#dmod-root') || target === highlight || target === tip) {
+        highlight.style.display = 'none';
+        hovered = null;
+        return;
+      }
+      hovered = target;
+      const rect = target.getBoundingClientRect();
+      highlight.style.display = 'block';
+      highlight.style.left = `${rect.left}px`;
+      highlight.style.top = `${rect.top}px`;
+      highlight.style.width = `${rect.width}px`;
+      highlight.style.height = `${rect.height}px`;
+      const sel = UiElementsController.buildSelectorForElement(target);
+      tip.textContent = `🎯 點擊新增控制規則：${sel.slice(0, 60)}（ESC 取消）`;
+    };
+
+    const onClick = (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      const el = hovered || e.target;
+      cleanup();
+      if (!el || el.closest('#dmod-root')) return;
+      const selector = UiElementsController.buildSelectorForElement(el);
+      if (!selector) return;
+
+      const cfg = this.configStore.get();
+      const rules = Array.isArray(cfg.uiElements?.customRules)
+        ? cfg.uiElements.customRules.slice()
+        : [];
+      const textHint = (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 14);
+      const label = textHint ? `自訂：${textHint}` : `自訂元素 #${rules.length + 1}`;
+      const newRule = {
+        id: 'custom-' + Date.now(),
+        label,
+        selector,
+        mode: 'hide',
+        opacity: 0.25,
+      };
+      rules.push(newRule);
+      this.configStore.setPath('uiElements.customRules', rules, true);
+      this.onToast(`已新增自訂元素規則（預設隱藏）：${label}`, 'success');
+      if (typeof onPicked === 'function') onPicked(newRule);
+    };
+
+    const onKey = (e) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        cleanup();
+        this.onToast('已取消元素點選', 'info');
+        if (typeof onPicked === 'function') onPicked(null);
+      }
+    };
+
+    document.addEventListener('mousemove', onMove, true);
+    document.addEventListener('click', onClick, true);
+    document.addEventListener('keydown', onKey, true);
+    this._pickerCleanup = cleanup;
+  }
+
+  stopElementPicker() {
+    if (this._pickerCleanup) this._pickerCleanup();
+  }
+}
+
+module.exports = {
+  UiElementsController,
+  ELEMENT_SELECTORS,
+  CLEAN_SCREEN_ELEMENT_IDS,
+  buildUiControlCss,
+};
