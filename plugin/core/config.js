@@ -71,11 +71,12 @@ const DEFAULT_CONFIG = {
   },
   splashMode: {
     enabled: false,
-    videoFit: 'cover', // 'cover' (開屏鋪滿無黑邊) | 'contain' (全視窗完整不裁切)
+    videoFit: 'auto',  // 'auto' (智慧適配橫豎屏) | 'cover' (強制全屏鋪滿) | 'contain' (全視窗完整不裁切)
     posY: 35,          // 垂直構圖焦點 0~100%，預設 35% 避免豎屏裁切人臉
     chromeOpacity: 0.28,
     chromeHoverRestore: true,
     videoInfoAlignLeft: true, // 左下角作者與文案直接貼齊視窗最左邊
+    autoMaximize: false,      // 啟動抖音時自動最大化視窗
   },
   uiElements: {
     items: createDefaultUiElements(),

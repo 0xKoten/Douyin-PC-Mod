@@ -111,13 +111,20 @@ async function runTests() {
   assert(css.includes('.promo-banner'), 'Should include custom Element Picker rule');
   assert(!css.includes('.positionBox {\n  opacity: 0.2'), 'Should split rightBar when child override exists');
 
-  // Verify Full-Window Splash Mode CSS (video fills entire window, UI preserved transparently)
+  // Verify Full-Window Splash Mode CSS (video fills entire window, bottom black bar removed, portrait/auto adapted)
   cfg.splashMode.enabled = true;
   cfg.splashMode.videoFit = 'cover';
   cfg.splashMode.posY = 30;
   const splashCss = buildUiControlCss(cfg);
   assert(splashCss.includes('object-fit: cover !important;'), 'Splash mode should force cover fit');
   assert(splashCss.includes('object-position: center 30% !important;'), 'Splash mode should apply vertical focus posY');
+  assert(splashCss.includes('[data-dmod-role="splashBottomBg"]'), 'Splash mode should strip bottom black bar below progress bar');
+  assert(splashCss.includes('html.dmod-splash-active.dmod-portrait-viewport'), 'Splash mode should adapt portrait viewports');
+
+  cfg.splashMode.videoFit = 'auto';
+  const autoSplashCss = buildUiControlCss(cfg);
+  assert(autoSplashCss.includes('html.dmod-splash-active.dmod-smart-cover'), 'Auto splash fit should adapt same-orientation videos to cover');
+  assert(autoSplashCss.includes('html.dmod-splash-active.dmod-smart-contain'), 'Auto splash fit should adapt opposite-orientation videos to contain');
   assert(splashCss.includes('width: 100vw !important;'), 'Splash mode should expand player to full viewport width');
   assert(splashCss.includes('position: fixed !important;'), 'Splash mode should float sidebar/header without deleting them');
   console.log('  [PASS] 2. Clean Screen transparency + Splash Mode + Independent UI CSS overrides');

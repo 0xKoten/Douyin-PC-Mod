@@ -431,8 +431,9 @@ class ModPanelUI {
     const saved = this.configStore.get().ui?.panelRect;
     const base = saved && typeof saved.width === 'number' ? saved : this._getDefaultPanelRect();
 
-    const width = Math.max(340, Math.min(vw - 16, Math.round(base.width)));
-    const height = Math.max(320, Math.min(vh - 16, Math.round(base.height)));
+    const minW = Math.min(340, Math.max(260, vw - 16));
+    const width = Math.max(minW, Math.min(vw - 16, Math.round(base.width)));
+    const height = Math.max(300, Math.min(vh - 16, Math.round(base.height)));
     const x = Math.max(8, Math.min(vw - width - 8, Math.round(base.x)));
     const y = Math.max(8, Math.min(vh - height - 8, Math.round(base.y)));
 
@@ -661,8 +662,10 @@ class ModPanelUI {
 
     if (pos === 'custom' && custom && typeof custom.x === 'number' && typeof custom.y === 'number') {
       this.dockEl.classList.add('pos-custom');
-      const maxX = Math.max(20, (window.innerWidth || 1280) - 120);
-      const maxY = Math.max(20, (window.innerHeight || 720) - 80);
+      const dockW = this.dockEl.offsetWidth || 160;
+      const dockH = this.dockEl.offsetHeight || 60;
+      const maxX = Math.max(8, (window.innerWidth || 1280) - dockW - 8);
+      const maxY = Math.max(8, (window.innerHeight || 720) - dockH - 8);
       this.dockEl.style.left = `${Math.max(8, Math.min(maxX, custom.x))}px`;
       this.dockEl.style.top = `${Math.max(8, Math.min(maxY, custom.y))}px`;
     } else {
@@ -941,11 +944,12 @@ class ModPanelUI {
 
         <div class="dmod-row">
           <div class="dmod-row-label">
-            <strong>畫面填滿方式</strong>
-            <span>「開屏鋪滿」無黑邊無模糊邊；「完整不裁切」保留整張畫面</span>
+            <strong>畫面填滿方式（支援橫屏／豎屏自動適配）</strong>
+            <span>「智慧適配」同方向滿版無黑邊、異方向不裁切；亦可強制鋪滿或完整顯示</span>
           </div>
           <select class="dmod-select" id="dmod-splash-fit">
-            <option value="cover" ${(sp.videoFit || 'cover') === 'cover' ? 'selected' : ''}>開屏鋪滿 (Cover・塞滿視窗)</option>
+            <option value="auto" ${(sp.videoFit || 'auto') === 'auto' ? 'selected' : ''}>智慧適配橫豎屏（推薦）</option>
+            <option value="cover" ${sp.videoFit === 'cover' ? 'selected' : ''}>強制全屏鋪滿 (Cover・塞滿視窗)</option>
             <option value="contain" ${sp.videoFit === 'contain' ? 'selected' : ''}>全視窗完整顯示 (Contain)</option>
           </select>
         </div>
@@ -983,9 +987,17 @@ class ModPanelUI {
         <div class="dmod-row">
           <div class="dmod-row-label">
             <strong>左下角影片文案貼齊視窗最左邊</strong>
-            <span>關閉「下載抖音精選」後讓 @作者與文案直接靠最左側顯示</span>
+            <span>關閉「下載抖音精選」後讓 @作者與文案與側邊欄切齊顯示</span>
           </div>
           <label class="dmod-switch"><input type="checkbox" data-bind="splashMode.videoInfoAlignLeft" ${sp.videoInfoAlignLeft !== false ? 'checked' : ''}><span class="dmod-slider"></span></label>
+        </div>
+
+        <div class="dmod-row">
+          <div class="dmod-row-label">
+            <strong>開啟抖音時自動最大化視窗</strong>
+            <span>打開抖音 PC 版時直接最大化，配合鋪滿模式秒進滿版觀看</span>
+          </div>
+          <label class="dmod-switch"><input type="checkbox" data-bind="splashMode.autoMaximize" ${sp.autoMaximize ? 'checked' : ''}><span class="dmod-slider"></span></label>
         </div>
       </div>
 

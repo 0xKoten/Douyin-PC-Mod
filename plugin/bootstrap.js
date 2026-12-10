@@ -107,6 +107,11 @@
     console.warn('[DouyinMod] Optimizer init warning:', err.message);
   });
 
+  // 2.5 Apply CSS & Splash/Clean-Screen styles IMMEDIATELY at document_start (0ms delay on boot!)
+  try {
+    uiElements.initEarly();
+  } catch (_) {}
+
   // 3. Mount DOM modules once document.body is ready (only on douyin.com pages)
   function mountDomModules() {
     try {
@@ -118,6 +123,11 @@
       cleanScreen.init();
       multiCollect.init();
       panel.init();
+
+      // Optional auto-maximize window on startup via Douyin's native Electron IPC
+      if (configStore.get().splashMode?.autoMaximize && window.TTE_ENV?.bridge?.invoke) {
+        window.TTE_ENV.bridge.invoke('WINDOW_MAX').catch(() => {});
+      }
 
       // Expose debug handle on window for power users
       window.__DOUYIN_MOD__ = {

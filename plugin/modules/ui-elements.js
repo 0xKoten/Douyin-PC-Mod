@@ -256,7 +256,7 @@ function buildSplashModeCss(cfg) {
   if (!sp.enabled) return '';
 
   const items = cfg.uiElements?.items || {};
-  const fit = sp.videoFit === 'contain' ? 'contain' : 'cover';
+  const fit = ['auto', 'cover', 'contain'].includes(sp.videoFit) ? sp.videoFit : 'auto';
   const posY = Math.max(0, Math.min(100, Number(sp.posY ?? 35)));
   const chromeOp = Math.max(0, Math.min(1, Number(sp.chromeOpacity ?? 0.28)));
   const hoverRestore = sp.chromeHoverRestore !== false;
@@ -339,27 +339,120 @@ html.dmod-splash-active [data-dmod-role="header"] {
   ${smooth}
 }
 
-/* Move bottom-left sidebar footer (⚙️ ❓ 📄) up directly beneath 小游戏 so it NEVER blocks
-   the bottom-left Play/Pause button or @作者文案, while keeping settings clickable! */
+/* Keep original bottom-left footer container transparent & non-blocking (NO visibility:hidden or opacity:0
+   on the container itself so any native Settings popover/dropdown renders at 100% visibility!) */
 html.dmod-splash-active [data-dmod-role="sidebarFooter"] {
   position: fixed !important;
-  top: var(--dmod-sidebar-footer-top, 460px) !important;
-  bottom: auto !important;
   left: 0 !important;
-  z-index: 605 !important;
+  bottom: 0 !important;
+  width: 0 !important;
+  height: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  overflow: visible !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  pointer-events: none !important;
   background: transparent !important;
-  background-color: transparent !important;
-  background-image: none !important;
   border: none !important;
   box-shadow: none !important;
-  opacity: ${chromeOp} !important;
-  pointer-events: auto !important;
-  ${smooth}
+  z-index: 608 !important;
 }
 
-html.dmod-splash-active [data-dmod-role="sidebarFooter"] > div {
+html.dmod-splash-active [data-dmod-role="sidebarFooterExtra"] {
+  display: none !important;
+}
+
+/* Overlay Douyin's REAL native ⚙️ Settings button directly on top of #dmod-nav-settings-item!
+   Only its raw trigger icon is opacity:0 so real trusted hover/click/popover/IPC works 100% natively! */
+html.dmod-splash-active [data-dmod-role="sidebarSettingsBtn"] {
+  position: fixed !important;
+  top: var(--dmod-settings-top, -9999px) !important;
+  left: var(--dmod-settings-left, -9999px) !important;
+  width: var(--dmod-settings-width, 132px) !important;
+  height: var(--dmod-settings-height, 40px) !important;
+  margin: 0 !important;
+  padding: 0 !important;
   background: transparent !important;
   background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  border-radius: 10px !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+  z-index: 608 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
+html.dmod-splash-active [data-dmod-role="sidebarSettingsTrigger"] {
+  width: 100% !important;
+  height: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  cursor: pointer !important;
+}
+
+html.dmod-splash-active [data-dmod-role="sidebarSettingsIcon"] {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Native cloned "⚙️ 设置" row injected directly after 小游戏 inside the sidebar list */
+#dmod-nav-settings-item {
+  display: none;
+}
+
+html.dmod-splash-active #dmod-nav-settings-item {
+  display: flex !important;
+  cursor: pointer !important;
+  pointer-events: auto !important;
+}
+
+html.dmod-splash-active #dmod-nav-settings-item.dmod-nav-hovered {
+  background: rgba(255, 255, 255, 0.08) !important;
+  color: #ffffff !important;
+}
+
+html.dmod-splash-active #dmod-nav-settings-item.dmod-nav-hovered,
+html.dmod-splash-active #dmod-nav-settings-item.dmod-nav-hovered * {
+  color: #ffffff !important;
+}
+
+html.dmod-splash-active #dmod-nav-settings-item .dmod-nav-icon-slot {
+  background: none !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  mask: none !important;
+  -webkit-mask: none !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  color: inherit !important;
+}
+
+html.dmod-splash-active #dmod-nav-settings-item .dmod-nav-icon-slot::before,
+html.dmod-splash-active #dmod-nav-settings-item .dmod-nav-icon-slot::after {
+  display: none !important;
+  content: none !important;
+}
+
+html.dmod-splash-active #dmod-nav-settings-item .dmod-nav-gear-svg {
+  width: 20px !important;
+  height: 20px !important;
+  min-width: 20px !important;
+  min-height: 20px !important;
+  flex-shrink: 0 !important;
+  display: block !important;
+  color: inherit !important;
 }
 
 /* Strip opaque dark solid backdrops inside Sidebar & Header while keeping buttons/search box readable */
@@ -406,15 +499,18 @@ html.dmod-splash-active #slidelist:has([data-e2e="feed-active-video"]) {
   border-radius: 0 !important;
 }
 
-/* Remove rounded corners/margins on slides and fill player & video 100% of each slide */
+/* Remove rounded corners/margins on slides and fill player, blurBg & video 100% down to the very bottom pixel */
 html.dmod-splash-active [data-e2e="feed-active-video"],
+html.dmod-splash-active [data-dmod-role="splashPlayerHost"],
 html.dmod-splash-active [data-e2e="feed-active-video"] .xgplayer,
 html.dmod-splash-active [data-e2e="feed-active-video"] xg-video-container {
   border-radius: 0 !important;
 }
 
+html.dmod-splash-active [data-dmod-role="splashPlayerHost"],
 html.dmod-splash-active [data-e2e="feed-active-video"] .xgplayer,
-html.dmod-splash-active [data-e2e="feed-active-video"] xg-video-container {
+html.dmod-splash-active [data-e2e="feed-active-video"] xg-video-container,
+html.dmod-splash-active [data-dmod-role="blurBg"] {
   width: 100% !important;
   height: 100% !important;
   top: 0 !important;
@@ -427,6 +523,51 @@ html.dmod-splash-active [data-e2e="feed-active-video"] xg-video-container {
   padding: 0 !important;
 }
 
+html.dmod-splash-active [data-dmod-role="blurBg"] {
+  position: absolute !important;
+  inset: 0 !important;
+  object-fit: cover !important;
+}
+
+/* Remove the solid/dark black bar underneath the bottom progress bar (xg-controls) so video fills cleanly to bottom edge */
+html.dmod-splash-active xg-controls,
+html.dmod-splash-active .xgplayer-controls {
+  position: absolute !important;
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  border: none !important;
+}
+
+html.dmod-splash-active xg-controls::before,
+html.dmod-splash-active xg-controls::after,
+html.dmod-splash-active .xgplayer-controls::before,
+html.dmod-splash-active .xgplayer-controls::after,
+html.dmod-splash-active xg-inner-controls,
+html.dmod-splash-active .xg-inner-controls,
+html.dmod-splash-active xg-controls-bg,
+html.dmod-splash-active .xgplayer-controls-bg,
+html.dmod-splash-active .xgplayer-bottom-controls,
+html.dmod-splash-active xg-controls > div:not([data-dmod-role="danmakuInput"]),
+html.dmod-splash-active xg-inner-controls > div:not([data-dmod-role="danmakuInput"]),
+html.dmod-splash-active [data-dmod-role="splashBottomBg"] {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  border-color: transparent !important;
+}
+
+html.dmod-splash-active xg-controls {
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85) !important;
+}
+
 html.dmod-splash-active [data-e2e="feed-active-video"] video,
 html.dmod-splash-active [data-e2e="feed-active-video"] xg-video-container video,
 html.dmod-splash-active .xgplayer video {
@@ -437,21 +578,67 @@ html.dmod-splash-active .xgplayer video {
   max-width: none !important;
   max-height: none !important;
   margin: 0 !important;
-  object-fit: ${fit} !important;
-  object-position: center ${fit === 'cover' ? posY + '%' : '50%'} !important;
+  object-fit: ${fit === 'contain' ? 'contain' : 'cover'} !important;
+  object-position: center ${fit === 'contain' ? '50%' : posY + '%'} !important;
 }`;
 
-  if (fit === 'cover') {
+  if (fit === 'auto') {
     css += `
+/* Smart orientation adaptation:
+   - Same orientation (Portrait screen + Portrait video, OR Landscape screen + Landscape video) -> Cover (edge-to-edge, zero black bars!)
+   - Opposite orientation (Landscape screen + Portrait video, OR Portrait screen + Landscape video) -> Contain (zero clipping + full-height blur bg) */
+html.dmod-splash-active.dmod-smart-cover [data-e2e="feed-active-video"] video,
+html.dmod-splash-active.dmod-smart-cover [data-e2e="feed-active-video"] xg-video-container video,
+html.dmod-splash-active.dmod-smart-cover .xgplayer video {
+  object-fit: cover !important;
+  object-position: center 50% !important;
+}
+html.dmod-splash-active.dmod-smart-cover [data-dmod-role="blurBg"] {
+  display: none !important;
+}
+html.dmod-splash-active.dmod-smart-contain [data-e2e="feed-active-video"] video,
+html.dmod-splash-active.dmod-smart-contain [data-e2e="feed-active-video"] xg-video-container video,
+html.dmod-splash-active.dmod-smart-contain .xgplayer video {
+  object-fit: contain !important;
+  object-position: center 50% !important;
+}`;
+  } else if (fit === 'cover') {
+    css += `
+html.dmod-splash-active.dmod-portrait-viewport.dmod-video-portrait [data-e2e="feed-active-video"] video,
+html.dmod-splash-active.dmod-portrait-viewport.dmod-video-portrait .xgplayer video {
+  object-position: center 50% !important;
+}
 html.dmod-splash-active [data-dmod-role="blurBg"] {
   display: none !important;
 }`;
   }
 
+  /* Portrait / narrow viewport adaptation (vertical monitors like 1080x1920 or narrow split-screen windows) */
+  css += `
+html.dmod-splash-active.dmod-portrait-viewport .video-info-detail,
+html.dmod-splash-active.dmod-portrait-viewport [data-e2e="video-info-wrap"],
+html.dmod-splash-active.dmod-portrait-viewport [data-dmod-role="videoInfo"],
+html.dmod-splash-active.dmod-narrow-viewport .video-info-detail,
+html.dmod-splash-active.dmod-narrow-viewport [data-e2e="video-info-wrap"],
+html.dmod-splash-active.dmod-narrow-viewport [data-dmod-role="videoInfo"] {
+  max-width: calc(100vw - 88px) !important;
+  box-sizing: border-box !important;
+}
+
+html.dmod-splash-active.dmod-portrait-viewport [data-dmod-role="rightBar"],
+html.dmod-splash-active.dmod-narrow-viewport [data-dmod-role="rightBar"] {
+  right: 8px !important;
+}
+
+html.dmod-splash-active.dmod-portrait-viewport [data-dmod-role="header"],
+html.dmod-splash-active.dmod-narrow-viewport [data-dmod-role="header"] {
+  padding-right: 4px !important;
+}`;
+
   if (hoverRestore) {
     css += `
 html.dmod-splash-active [data-dmod-role="sidebar"]:hover,
-html.dmod-splash-active [data-dmod-role="sidebarFooter"]:hover,
+html.dmod-splash-active [data-dmod-role="sidebar"].dmod-hover-active,
 html.dmod-splash-active [data-dmod-role="header"]:hover,
 html.dmod-splash-active [data-dmod-role="splashLogo"]:hover {
   opacity: 0.96 !important;
@@ -470,16 +657,15 @@ html.dmod-splash-active [data-dmod-role="sidebarPromo"] {
 html.dmod-splash-active .video-info-detail,
 html.dmod-splash-active [data-e2e="video-info-wrap"],
 html.dmod-splash-active [data-dmod-role="videoInfo"] {
-  left: 16px !important;
+  padding-left: var(--dmod-align-left, 26px) !important;
   margin-left: 0 !important;
-  padding-left: 0 !important;
 }`;
   } else {
     css += `
 html.dmod-splash-active .video-info-detail,
 html.dmod-splash-active [data-e2e="video-info-wrap"],
 html.dmod-splash-active [data-dmod-role="videoInfo"] {
-  padding-left: 168px !important;
+  padding-left: var(--dmod-sidebar-width, 168px) !important;
 }`;
   }
 
@@ -620,19 +806,195 @@ class UiElementsController {
     this.styleEl = null;
     this.observer = null;
     this._tagTimer = null;
+    this._tagRaf = null;
+    this._inited = false;
+    this._bootTime = Date.now();
     this._pickerActive = false;
     this._pickerCleanup = null;
   }
 
-  init() {
+  /**
+   * Called at document_start (before DOMContentLoaded) so Clean Screen & Splash Mode CSS
+   * take effect on frame 0 with ZERO startup delay!
+   */
+  initEarly() {
     if (typeof document === 'undefined') return;
+    const applyWhenHeadReady = () => {
+      if (document.documentElement) {
+        // Set sensible defaults immediately so first paint never jumps
+        if (!document.documentElement.style.getPropertyValue('--dmod-sidebar-top')) {
+          document.documentElement.style.setProperty('--dmod-sidebar-top', '60px');
+        }
+        if (!document.documentElement.style.getPropertyValue('--dmod-header-left')) {
+          document.documentElement.style.setProperty('--dmod-header-left', '160px');
+        }
+        this._ensureStyleElement();
+        this.applyStyles();
+      } else {
+        setTimeout(applyWhenHeadReady, 10);
+      }
+    };
+    applyWhenHeadReady();
+  }
+
+  init() {
+    if (typeof document === 'undefined' || this._inited) return;
+    this._inited = true;
+    this._bootTime = Date.now();
+    this._resizeTimer = null;
     this._ensureStyleElement();
+    this._syncOrientationState();
     this.applyStyles();
     this._startDomTagger();
 
     this.configStore.subscribe(() => {
+      this._syncOrientationState();
       this.applyStyles();
     });
+
+    // Re-adapt layout & orientation whenever user resizes window or moves between landscape/portrait monitors
+    window.addEventListener('resize', () => {
+      this._syncOrientationState();
+      this._syncSettingsOverlayRect();
+      if (this._resizeTimer) clearTimeout(this._resizeTimer);
+      this._resizeTimer = setTimeout(() => {
+        this._resizeTimer = null;
+        this.tagDomElements();
+        this._syncOrientationState();
+        this._syncSettingsOverlayRect();
+      }, 100);
+    });
+  }
+
+  _createSettingsGearSvg() {
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', '20');
+    svg.setAttribute('height', '20');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '1.75');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('class', 'dmod-nav-gear-svg');
+
+    const hex = document.createElementNS(ns, 'path');
+    hex.setAttribute(
+      'd',
+      'M10.25 3.15a3.5 3.5 0 0 1 3.5 0l5.05 2.92a3.5 3.5 0 0 1 1.75 3.03v5.8a3.5 3.5 0 0 1-1.75 3.03l-5.05 2.92a3.5 3.5 0 0 1-3.5 0l-5.05-2.92a3.5 3.5 0 0 1-1.75-3.03V9.1a3.5 3.5 0 0 1 1.75-3.03l5.05-2.92z'
+    );
+    const inner = document.createElementNS(ns, 'circle');
+    inner.setAttribute('cx', '12');
+    inner.setAttribute('cy', '12');
+    inner.setAttribute('r', '3.1');
+
+    svg.appendChild(hex);
+    svg.appendChild(inner);
+    return svg;
+  }
+
+  _syncSettingsOverlayRect() {
+    if (typeof document === 'undefined' || !document.documentElement) return;
+    const item = document.getElementById('dmod-nav-settings-item');
+    if (!item || !item.isConnected) return;
+    const r = item.getBoundingClientRect();
+    if (r.width >= 24 && r.height >= 20) {
+      const rootStyle = document.documentElement.style;
+      rootStyle.setProperty('--dmod-settings-top', `${Math.round(r.top)}px`);
+      rootStyle.setProperty('--dmod-settings-left', `${Math.round(r.left)}px`);
+      rootStyle.setProperty('--dmod-settings-width', `${Math.round(r.width)}px`);
+      rootStyle.setProperty('--dmod-settings-height', `${Math.round(r.height)}px`);
+    }
+  }
+
+  _triggerRealSettingsBtn(anchorEl) {
+    const realBtn = document.querySelector('[data-dmod-role="sidebarSettingsBtn"]');
+    const triggerEl = document.querySelector('[data-dmod-role="sidebarSettingsTrigger"]');
+    const targets = [
+      triggerEl,
+      realBtn?.querySelector('button, a, [role="button"]'),
+      realBtn,
+    ].filter((el, idx, arr) => el && arr.indexOf(el) === idx);
+
+    const rect = (anchorEl || realBtn)?.getBoundingClientRect?.() || { left: 40, top: 460, width: 100, height: 36 };
+    const cx = Math.round(rect.left + rect.width / 2);
+    const cy = Math.round(rect.top + rect.height / 2);
+
+    for (const t of targets) {
+      try {
+        t.dispatchEvent(new PointerEvent('pointerenter', { bubbles: true, clientX: cx, clientY: cy }));
+        t.dispatchEvent(new MouseEvent('mouseenter', { bubbles: true, clientX: cx, clientY: cy }));
+        t.dispatchEvent(new MouseEvent('mouseover', { bubbles: true, clientX: cx, clientY: cy }));
+        t.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, clientX: cx, clientY: cy }));
+        t.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, clientX: cx, clientY: cy }));
+        t.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, cancelable: true, clientX: cx, clientY: cy }));
+        t.dispatchEvent(new MouseEvent('mouseup', { bubbles: true, cancelable: true, clientX: cx, clientY: cy }));
+        if (typeof t.click === 'function') t.click();
+        else t.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: cx, clientY: cy }));
+      } catch (_) {}
+
+      // Fallback: invoke React's own onClick prop directly if present
+      try {
+        const propsKey = Object.keys(t).find((k) => k.startsWith('__reactProps$'));
+        const props = propsKey ? t[propsKey] : null;
+        if (props && typeof props.onClick === 'function') {
+          props.onClick({ preventDefault() {}, stopPropagation() {}, currentTarget: t, target: t });
+          break;
+        }
+      } catch (_) {}
+    }
+  }
+
+  _syncOrientationState() {
+    if (typeof document === 'undefined' || !document.documentElement) return;
+    const root = document.documentElement;
+    const vw = window.innerWidth || 1280;
+    const vh = window.innerHeight || 720;
+    const isPortraitViewport = vh > vw;
+    const isNarrowViewport = vw <= 1024;
+
+    root.classList.toggle('dmod-portrait-viewport', isPortraitViewport);
+    root.classList.toggle('dmod-narrow-viewport', isNarrowViewport);
+
+    // Inspect active <video> dimensions to determine portrait vs landscape video & smart auto-fit
+    const activeFeed = document.querySelector('[data-e2e="feed-active-video"]');
+    let video = activeFeed?.querySelector('video') || null;
+    if (!video) {
+      const vids = Array.from(document.querySelectorAll('video')).filter((v) => v.videoWidth > 0);
+      video = vids.sort((a, b) => {
+        const ra = a.getBoundingClientRect();
+        const rb = b.getBoundingClientRect();
+        return rb.width * rb.height - ra.width * ra.height;
+      })[0] || null;
+    }
+
+    if (video) {
+      if (!video.__dmodOrientBound) {
+        video.__dmodOrientBound = true;
+        const onMeta = () => this._syncOrientationState();
+        video.addEventListener('loadedmetadata', onMeta);
+        video.addEventListener('resize', onMeta);
+      }
+
+      if (video.videoWidth > 0 && video.videoHeight > 0) {
+        const videoRatio = video.videoWidth / video.videoHeight;
+        const viewRatio = vw / vh;
+        const isPortraitVideo = video.videoHeight > video.videoWidth * 1.04;
+        const ratioMismatch = Math.max(videoRatio / viewRatio, viewRatio / videoRatio);
+        // Same orientation (e.g. 9:16 video on portrait screen, or 16:9/4:3 video on landscape screen):
+        // fill edge-to-edge cleanly without thin black pillarboxes;
+        // Opposite orientation (e.g. 9:16 video on wide screen, or 16:9 video on portrait screen):
+        // preserve full frame without chopping 65% of the picture!
+        const useSmartCover = ratioMismatch <= 1.48;
+
+        root.classList.toggle('dmod-video-portrait', isPortraitVideo);
+        root.classList.toggle('dmod-video-landscape', !isPortraitVideo);
+        root.classList.toggle('dmod-smart-cover', useSmartCover);
+        root.classList.toggle('dmod-smart-contain', !useSmartCover);
+      }
+    }
   }
 
   _ensureStyleElement() {
@@ -673,13 +1035,17 @@ class UiElementsController {
       root.classList.toggle('dmod-splash-cover', Boolean(nowSplash && cfg.splashMode?.videoFit !== 'contain'));
     }
 
+    this._syncOrientationState();
+
     // Trigger resize so Douyin's feed/xgplayer recalculates slide dimensions immediately to 100vh
     if (prevSplash !== undefined && prevSplash !== nowSplash) {
       setTimeout(() => {
         this.tagDomElements();
+        this._syncOrientationState();
         try { window.dispatchEvent(new Event('resize')); } catch (_) {}
       }, 50);
       setTimeout(() => {
+        this._syncOrientationState();
         try { window.dispatchEvent(new Event('resize')); } catch (_) {}
       }, 260);
     }
@@ -692,16 +1058,21 @@ class UiElementsController {
     }
   }
 
-  _isOpaqueDarkBg(el) {
+  _isOpaqueDarkBg(el, minAlpha = 0.25) {
     try {
-      const bg = window.getComputedStyle(el).backgroundColor || '';
+      const cs = window.getComputedStyle(el);
+      const bg = cs.backgroundColor || '';
       const m = bg.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\)/);
-      if (!m) return false;
-      const a = m[4] === undefined ? 1 : Number(m[4]);
-      if (a < 0.35) return false;
-      const r = Number(m[1]), g = Number(m[2]), b = Number(m[3]);
-      // Dark Douyin chrome backgrounds (#161722 / #0f1018 / #181925 etc.)
-      return r < 65 && g < 65 && b < 85;
+      if (m) {
+        const a = m[4] === undefined ? 1 : Number(m[4]);
+        const r = Number(m[1]), g = Number(m[2]), b = Number(m[3]);
+        if (a >= minAlpha && r < 68 && g < 68 && b < 88) return true;
+      }
+      const bgImg = cs.backgroundImage || '';
+      if (bgImg && bgImg !== 'none' && /gradient/i.test(bgImg) && /rgba?\(\s*(?:0|[1-5]\d)\s*,\s*(?:0|[1-5]\d)\s*,\s*(?:0|[1-7]\d)/i.test(bgImg)) {
+        return true;
+      }
+      return false;
     } catch (_) {
       return false;
     }
@@ -714,13 +1085,16 @@ class UiElementsController {
     const candidates = document.querySelectorAll('nav, aside, div');
     let best = null;
     let bestWidth = Infinity;
-    for (let i = 0; i < Math.min(candidates.length, 350); i++) {
+    for (let i = 0; i < Math.min(candidates.length, 380); i++) {
       const el = candidates[i];
       if (el.closest('#dmod-root') || el.querySelector('video')) continue;
       const r = el.getBoundingClientRect();
-      if (r.left > 16 || r.width < 56 || r.width > 260 || r.height < vh * 0.55) continue;
+      // Support both expanded (140-200px) and narrow/portrait collapsed icon-only sidebar (40-88px)
+      if (r.left > 16 || r.width < 36 || r.width > 260 || r.height < vh * 0.42) continue;
       const txt = el.textContent || '';
-      if ((txt.includes('推荐') || txt.includes('推薦')) && (txt.includes('关注') || txt.includes('關注') || txt.includes('精选') || txt.includes('精選'))) {
+      const hasNavText = (txt.includes('推荐') || txt.includes('推薦')) && (txt.includes('关注') || txt.includes('關注') || txt.includes('精选') || txt.includes('精選'));
+      const hasCollapsedNavIcons = el.querySelectorAll('svg').length >= 5 && Boolean(el.querySelector('a, [role="link"], [role="button"]'));
+      if (hasNavText || hasCollapsedNavIcons) {
         if (r.width < bestWidth) {
           bestWidth = r.width;
           best = el;
@@ -778,14 +1152,21 @@ class UiElementsController {
           document.documentElement.style.setProperty('--dmod-sidebar-top', `${safeTop}px`);
         }
         this._tagIfUnset(nav, 'sidebar');
+        const navLiveRect = nav.getBoundingClientRect();
+        if (navLiveRect.width >= 36 && navLiveRect.width <= 260) {
+          document.documentElement.style.setProperty('--dmod-sidebar-width', `${Math.round(navLiveRect.width)}px`);
+        }
 
-        // Mark opaque dark background wrappers inside sidebar for transparent Splash Mode
-        const navDivs = nav.querySelectorAll('div, nav, aside');
-        for (let i = 0; i < Math.min(navDivs.length, 40); i++) {
+        // Mark ALL opaque dark background wrappers inside sidebar for transparent Splash Mode
+        // (supports both expanded wide sidebar and narrow/portrait collapsed sidebar!)
+        const navDivs = nav.querySelectorAll('div, nav, aside, ul, section');
+        for (let i = 0; i < Math.min(navDivs.length, 90); i++) {
           const d = navDivs[i];
-          if (d.hasAttribute('data-dmod-role')) continue;
+          if (d.hasAttribute('data-dmod-role') || d.id === 'dmod-nav-settings-item') continue;
           const r = d.getBoundingClientRect();
-          if (r.width >= 60 && r.height >= vh * 0.4 && this._isOpaqueDarkBg(d)) {
+          // Skip small pill/tab buttons so active tab highlight stays intact
+          if (r.height < 72 && r.width < 180) continue;
+          if (r.width >= 36 && r.height >= 72 && this._isOpaqueDarkBg(d, 0.22)) {
             this._tagIfUnset(d, 'splashChromeBg');
           }
         }
@@ -823,43 +1204,299 @@ class UiElementsController {
           }
         }
 
-        // Measure bottom of last main nav menu item ("小游戏" / "短剧" / "放映厅") so we can dock
-        // the bottom-left 3-icon footer (⚙️ ❓ 📄) neatly underneath it instead of over Play/Pause!
+        // Find the last main nav menu item ("小游戏" / "短剧" / "放映厅") and measure geometry
+        // Works in BOTH wide landscape sidebar (132-160px) and collapsed portrait/narrow sidebar (44-80px)!
+        let lastMenuRow = null;
         let lastMenuBottom = 0;
+        let measuredIconLeft = 0;
+        let measuredRowLeft = 0;
+        let measuredRowWidth = 0;
+
         for (const el of nav.querySelectorAll('a, div, li')) {
+          if (el.id === 'dmod-nav-settings-item' || el.closest('#dmod-nav-settings-item')) continue;
           if (el.children.length > 4) continue;
           const t = (el.textContent || '').trim();
-          if (t === '小游戏' || t === '小遊戲' || t === '短剧' || t === '短劇' || t === '放映厅' || t === '放映廳') {
+          if (t === '小游戏' || t === '小遊戲' || t === '短剧' || t === '短劇' || t === '放映厅' || t === '放映廳' || t === '推荐' || t === '推薦') {
             const r = el.getBoundingClientRect();
-            if (r.bottom > lastMenuBottom && r.bottom < vh * 0.78) {
-              lastMenuBottom = Math.round(r.bottom);
+            if (r.width >= 32 && r.width <= 220 && r.height >= 26 && r.height <= 54) {
+              if ((t === '小游戏' || t === '小遊戲' || t === '短剧' || t === '短劇' || t === '放映厅' || t === '放映廳') && r.bottom > lastMenuBottom && r.bottom < vh * 0.85) {
+                lastMenuBottom = Math.round(r.bottom);
+                lastMenuRow = el;
+              }
+              if (!measuredRowWidth) {
+                measuredRowLeft = Math.round(r.left);
+                measuredRowWidth = Math.round(r.width);
+              }
+            }
+            if (!measuredIconLeft) {
+              const svg = el.querySelector('svg, img');
+              if (svg) {
+                const sr = svg.getBoundingClientRect();
+                if (sr.left >= 8 && sr.left <= 52) {
+                  measuredIconLeft = Math.round(sr.left);
+                }
+              }
             }
           }
         }
-        if (lastMenuBottom > 180) {
-          document.documentElement.style.setProperty('--dmod-sidebar-footer-top', `${lastMenuBottom + 14}px`);
+        // Fallback for icon-only collapsed portrait sidebar where text labels are removed from DOM
+        if (!lastMenuRow) {
+          for (const el of nav.querySelectorAll('a, [role="link"], [role="button"]')) {
+            if (el.id === 'dmod-nav-settings-item' || el.closest('#dmod-nav-settings-item') || el.closest('[data-dmod-role="sidebarFooter"]')) continue;
+            if (!el.querySelector('svg')) continue;
+            const r = el.getBoundingClientRect();
+            if (r.left <= 36 && r.width >= 28 && r.width <= 96 && r.height >= 26 && r.height <= 56 && r.bottom > lastMenuBottom && r.bottom < vh * 0.78) {
+              lastMenuBottom = Math.round(r.bottom);
+              lastMenuRow = el;
+              if (!measuredRowWidth) {
+                measuredRowLeft = Math.round(r.left);
+                measuredRowWidth = Math.round(r.width);
+              }
+              if (!measuredIconLeft) {
+                const sr = el.querySelector('svg').getBoundingClientRect();
+                if (sr.left >= 8 && sr.left <= 52) measuredIconLeft = Math.round(sr.left);
+              }
+            }
+          }
+        }
+        if (lastMenuBottom > 140) {
+          document.documentElement.style.setProperty('--dmod-sidebar-footer-top', `${lastMenuBottom + 4}px`);
+        }
+        if (measuredIconLeft >= 8) {
+          document.documentElement.style.setProperty('--dmod-align-left', `${measuredIconLeft}px`);
+        }
+        if (measuredRowWidth >= 32) {
+          document.documentElement.style.setProperty('--dmod-nav-row-left', `${measuredRowLeft}px`);
+          document.documentElement.style.setProperty('--dmod-nav-row-width', `${measuredRowWidth}px`);
         }
 
-        // Find bottom-left 3-icon footer (⚙️ 設定 / ❓ 常見問題 / 📄 意見回饋) inside or near sidebar
-        if (!document.querySelector('[data-dmod-role="sidebarFooter"]')) {
-          const footerScope = nav.querySelectorAll('div, footer');
-          let bestFooter = null;
-          let bestArea = 0;
-          for (const el of footerScope) {
-            if (el.closest('#dmod-root') || el.closest('xg-controls') || el.hasAttribute('data-dmod-role')) continue;
+        // Find bottom-left 3-icon footer (⚙️ 設定 / ❓ 常見問題 / 📄 意見回饋) inside sidebar.
+        // Prioritize the outermost footer container that holds ALL 3 SVGs (⚙️ + ❓ + 📄) so we NEVER
+        // accidentally grab a 2-icon sub-wrapper containing only [❓, 📄]!
+        let footerEl = document.querySelector('[data-dmod-role="sidebarFooter"]');
+        const footerCandidates = nav.querySelectorAll('div, footer');
+        let bestFooter = footerEl;
+        let bestSvgCount = footerEl ? footerEl.querySelectorAll('svg').length : 0;
+        let bestArea = footerEl ? footerEl.getBoundingClientRect().width * footerEl.getBoundingClientRect().height : 0;
+
+        for (const el of footerCandidates) {
+          if (el.closest('#dmod-root') || el.closest('xg-controls')) continue;
+          const r = el.getBoundingClientRect();
+          if (r.left > 30 || r.bottom < vh - 36 || r.width < 68 || r.width > 240 || r.height < 26 || r.height > 84) continue;
+          const txt = (el.textContent || '').trim();
+          if (txt.includes(':') || txt.includes('/') || txt.includes('推荐') || txt.includes('小游戏')) continue;
+          const svgCnt = el.querySelectorAll('svg').length;
+          if (svgCnt < 2 || svgCnt > 6) continue;
+          const area = r.width * r.height;
+          if (svgCnt > bestSvgCount || (svgCnt === bestSvgCount && area > bestArea)) {
+            bestSvgCount = svgCnt;
+            bestArea = area;
+            bestFooter = el;
+          }
+        }
+
+        if (bestFooter && bestFooter !== footerEl) {
+          if (footerEl) footerEl.removeAttribute('data-dmod-role');
+          this._tagIfUnset(bestFooter, 'sidebarFooter');
+          footerEl = bestFooter;
+        }
+
+        // Inside sidebarFooter, identify the true ⚙️ Settings button and hide ❓ & 📄!
+        if (footerEl) {
+          // Collect all leaf clickable icon wrappers (each holding exactly 1 <svg>)
+          const allEls = Array.from(footerEl.querySelectorAll('button, a, [role="button"], div, span'));
+          const singleSvgEls = allEls.filter((el) => {
+            if (el.querySelectorAll('svg').length !== 1) return false;
             const r = el.getBoundingClientRect();
-            if (r.left > 24 || r.bottom < vh - 26 || r.width < 68 || r.width > 230 || r.height < 26 || r.height > 78) continue;
-            const txt = (el.textContent || '').trim();
-            if (txt.includes(':') || txt.includes('/') || txt.includes('推荐') || txt.includes('小游戏')) continue;
-            if (el.querySelectorAll('svg').length < 2) continue;
-            const area = r.width * r.height;
-            if (area > bestArea) {
-              bestArea = area;
-              bestFooter = el;
+            return r.width >= 16 && r.width <= 54 && r.height >= 16 && r.height <= 54;
+          });
+          // Deduplicate nested wrappers: keep the outermost single-svg wrapper for each distinct <svg>
+          const bySvg = new Map();
+          for (const el of singleSvgEls) {
+            const svg = el.querySelector('svg');
+            if (!svg) continue;
+            const prev = bySvg.get(svg);
+            if (!prev || el.contains(prev)) {
+              bySvg.set(svg, el);
             }
           }
-          if (bestFooter) {
-            this._tagIfUnset(bestFooter, 'sidebarFooter');
+          const btnItems = Array.from(bySvg.values());
+
+          if (btnItems.length >= 2) {
+            // Sort strictly left-to-right (in Douyin PC 8.8.1: [0]=⚙️ Settings, [1]=❓ Help, [2]=📄 Feedback)
+            btnItems.sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
+
+            // Prefer explicit settings hint if present; otherwise pick leftmost ONLY when not clearly Help/Feedback
+            const isHelpOrFeedback = (el) => {
+              const hint = ((el.getAttribute('aria-label') || '') + ' ' + (el.getAttribute('title') || '') + ' ' + (el.getAttribute('data-e2e') || '') + ' ' + (el.className || '')).toLowerCase();
+              return /help|question|faq|feedback|service|客服|问题|問題|反馈|反饋/.test(hint);
+            };
+            const isExplicitSetting = (el) => {
+              const hint = ((el.getAttribute('aria-label') || '') + ' ' + (el.getAttribute('title') || '') + ' ' + (el.getAttribute('data-e2e') || '') + ' ' + (el.className || '')).toLowerCase();
+              return /setting|config|gear|设置|設置/.test(hint);
+            };
+
+            let settingsBtn = btnItems.find(isExplicitSetting) || btnItems.find((b) => !isHelpOrFeedback(b)) || btnItems[0];
+
+            // Walk up from settingsBtn to the direct child of the horizontal multi-button row,
+            // then hide EVERY sibling branch (guaranteed to hide ❓ & 📄 regardless of nesting/size!)
+            let settingsCol = settingsBtn;
+            let rowParent = settingsCol.parentElement;
+            while (rowParent && rowParent !== footerEl && rowParent.children.length === 1) {
+              settingsCol = rowParent;
+              rowParent = settingsCol.parentElement;
+            }
+
+            // Clear any previous wrong tagging inside footerEl before applying the exact roles
+            footerEl.querySelectorAll('[data-dmod-role="sidebarSettingsBtn"], [data-dmod-role="sidebarSettingsTrigger"], [data-dmod-role="sidebarSettingsIcon"], [data-dmod-role="sidebarFooterExtra"]').forEach((old) => {
+              if (old !== settingsCol) old.removeAttribute('data-dmod-role');
+            });
+
+            this._tagIfUnset(settingsCol, 'sidebarSettingsBtn');
+            // Tag the real clickable child trigger and the single trigger icon (so only the raw icon
+            // is opacity:0 while native click/hover/popover remain 100% live and visible!)
+            const realTrigger =
+              (settingsBtn !== settingsCol && settingsBtn) ||
+              settingsCol.querySelector('button, a, [role="button"]') ||
+              null;
+            if (realTrigger && realTrigger !== settingsCol) {
+              this._tagIfUnset(realTrigger, 'sidebarSettingsTrigger');
+            }
+            const realIconSvg = (realTrigger || settingsCol).querySelector('svg, img');
+            if (realIconSvg) {
+              this._tagIfUnset(realIconSvg, 'sidebarSettingsIcon');
+            }
+
+            if (!settingsCol.__dmodHoverBound) {
+              settingsCol.__dmodHoverBound = true;
+              settingsCol.addEventListener('mouseenter', () => {
+                document.getElementById('dmod-nav-settings-item')?.classList.add('dmod-nav-hovered');
+                document.querySelector('[data-dmod-role="sidebar"]')?.classList.add('dmod-hover-active');
+                this._syncSettingsOverlayRect();
+              });
+              settingsCol.addEventListener('mouseleave', () => {
+                document.getElementById('dmod-nav-settings-item')?.classList.remove('dmod-nav-hovered');
+                document.querySelector('[data-dmod-role="sidebar"]')?.classList.remove('dmod-hover-active');
+              });
+            }
+
+            if (rowParent) {
+              for (const sib of Array.from(rowParent.children)) {
+                if (sib !== settingsCol) {
+                  this._tagIfUnset(sib, 'sidebarFooterExtra');
+                }
+              }
+            }
+            for (const b of btnItems) {
+              if (b !== settingsCol && !settingsCol.contains(b)) {
+                this._tagIfUnset(b, 'sidebarFooterExtra');
+              }
+            }
+
+            // Clone the exact native menu row ("小游戏") and insert "⚙️ 设置" DIRECTLY after it
+            // inside the same sidebar menu list so icon, font, spacing, hover & opacity are 100% identical!
+            // Also auto-rebuilds if sidebar switches between wide & collapsed portrait/narrow modes!
+            if (lastMenuRow) {
+              let listItem = lastMenuRow;
+              while (
+                listItem.parentElement &&
+                listItem.parentElement !== nav &&
+                listItem.parentElement.children.length === 1
+              ) {
+                listItem = listItem.parentElement;
+              }
+              const listRect = listItem.getBoundingClientRect();
+              const layoutSig = `v2:${listRect.width < 95 ? 'compact' : 'wide'}:${listItem.className || ''}`;
+              const existingClone = document.getElementById('dmod-nav-settings-item');
+              if (existingClone && existingClone.dataset.dmodLayoutSig !== layoutSig) {
+                existingClone.remove();
+              }
+
+              if (!document.getElementById('dmod-nav-settings-item')) {
+                const clone = listItem.cloneNode(true);
+                clone.id = 'dmod-nav-settings-item';
+                clone.dataset.dmodLayoutSig = layoutSig;
+                clone.removeAttribute('data-e2e');
+                clone.removeAttribute('href');
+                clone.querySelectorAll('[href]').forEach((a) => a.removeAttribute('href'));
+                clone.querySelectorAll('[data-e2e]').forEach((n) => n.removeAttribute('data-e2e'));
+
+                // 1) Replace text node ("小游戏" / "短剧") with "设置" and remember its parent
+                const walker = document.createTreeWalker(clone, NodeFilter.SHOW_TEXT);
+                let textReplaced = false;
+                let textParent = null;
+                let tn;
+                while ((tn = walker.nextNode())) {
+                  if (tn.nodeValue && tn.nodeValue.trim().length > 0) {
+                    if (!textReplaced) {
+                      tn.nodeValue = '设置';
+                      textParent = tn.parentElement;
+                      textReplaced = true;
+                    } else {
+                      tn.nodeValue = '';
+                    }
+                  }
+                }
+
+                // 2) Replace the cloned joystick icon (works for <svg>, <img>, <canvas>, dual icons,
+                //    AND CSS background-image/mask-image sprite <span>/<i>/<div>!) with Douyin's hexagon ⚙️ SVG
+                const gearSvg = this._createSettingsGearSvg();
+                const allGraphics = Array.from(clone.querySelectorAll('svg, img, canvas'));
+                if (allGraphics.length > 0) {
+                  const firstG = allGraphics[0];
+                  const slot = firstG.parentElement;
+                  if (slot && slot !== clone && slot !== textParent && !slot.contains(textParent)) {
+                    slot.classList.add('dmod-nav-icon-slot');
+                  }
+                  if (firstG.getAttribute('class')) {
+                    gearSvg.setAttribute('class', `${firstG.getAttribute('class')} dmod-nav-gear-svg`);
+                  }
+                  firstG.replaceWith(gearSvg);
+                  for (let gi = 1; gi < allGraphics.length; gi++) {
+                    allGraphics[gi].remove();
+                  }
+                } else {
+                  // No <svg>/<img> found -> icon is a CSS background/mask/::before element (span/i/div)
+                  const emptyEls = Array.from(clone.querySelectorAll('span, i, div')).filter((el) => {
+                    if (el === textParent || (textParent && el.contains(textParent))) return false;
+                    return (el.textContent || '').trim() === '';
+                  });
+                  const iconSlot =
+                    emptyEls.find((el) => /icon|img|svg|pic|logo/i.test(String(el.className || ''))) ||
+                    emptyEls.find((el) => el.children.length === 0) ||
+                    emptyEls[0];
+                  if (iconSlot) {
+                    iconSlot.classList.add('dmod-nav-icon-slot');
+                    iconSlot.innerHTML = '';
+                    iconSlot.appendChild(gearSvg);
+                  } else {
+                    clone.insertBefore(gearSvg, clone.firstChild);
+                  }
+                }
+
+                // Clear any leftover inline background-image on non-text descendants inside clone
+                for (const el of clone.querySelectorAll('span, i, div')) {
+                  if (el === textParent || (textParent && el.contains(textParent))) continue;
+                  if (el.style && el.style.backgroundImage) el.style.backgroundImage = 'none';
+                }
+
+                // Safety fallback: if a click hits #dmod-nav-settings-item directly instead of the native overlay
+                clone.addEventListener('click', (e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                  this._triggerRealSettingsBtn(clone);
+                });
+
+                listItem.insertAdjacentElement('afterend', clone);
+
+                // Keep overlay aligned when sidebar scrolls
+                if (!nav.__dmodScrollBound) {
+                  nav.__dmodScrollBound = true;
+                  nav.addEventListener('scroll', () => this._syncSettingsOverlayRect(), true);
+                }
+              }
+              this._syncSettingsOverlayRect();
+            }
           }
         }
       }
@@ -877,26 +1514,35 @@ class UiElementsController {
 
         // If header starts to the right of the top-left 抖音 logo, find & float that logo cleanly on top too
         const hLeft = parseInt(document.documentElement.style.getPropertyValue('--dmod-header-left') || '0', 10);
-        if (hLeft >= 40 && !document.querySelector('[data-dmod-role="splashLogo"]')) {
+        let logoEl = document.querySelector('[data-dmod-role="splashLogo"]');
+        if (hLeft >= 40 && !logoEl) {
           const logoEls = document.querySelectorAll('a, div, header');
           for (let i = 0; i < Math.min(logoEls.length, 200); i++) {
             const el = logoEls[i];
             if (el.closest('#dmod-root') || el === nav || el === header || el.contains(header) || el.contains(nav)) continue;
             const r = el.getBoundingClientRect();
-            if (r.left <= 16 && r.top <= 16 && r.width >= 48 && r.width <= hLeft + 24 && r.height >= 28 && r.height <= 80) {
+            if (r.left <= 16 && r.top <= 16 && r.width >= 36 && r.width <= hLeft + 24 && r.height >= 28 && r.height <= 80) {
               if (el.querySelector('svg, img') || (el.textContent || '').includes('抖音')) {
                 this._tagIfUnset(el, 'splashLogo');
+                logoEl = el;
                 break;
               }
             }
           }
         }
-        const hDivs = header.querySelectorAll('div, header');
-        for (let i = 0; i < Math.min(hDivs.length, 40); i++) {
+        // Dynamically re-sync --dmod-header-left when resizing between landscape and portrait/narrow viewports
+        if (logoEl && logoEl.isConnected) {
+          const lr = logoEl.getBoundingClientRect();
+          if (lr.width >= 32 && lr.right <= 260) {
+            document.documentElement.style.setProperty('--dmod-header-left', `${Math.round(lr.right)}px`);
+          }
+        }
+        const hDivs = header.querySelectorAll('div, header, nav');
+        for (let i = 0; i < Math.min(hDivs.length, 70); i++) {
           const d = hDivs[i];
           if (d.hasAttribute('data-dmod-role')) continue;
           const r = d.getBoundingClientRect();
-          if (r.width >= vw * 0.4 && r.height >= 36 && r.height <= 96 && this._isOpaqueDarkBg(d)) {
+          if (r.width >= vw * 0.35 && r.height >= 32 && r.height <= 96 && this._isOpaqueDarkBg(d, 0.22)) {
             this._tagIfUnset(d, 'splashChromeBg');
           }
         }
@@ -910,9 +1556,22 @@ class UiElementsController {
         }
       }
 
-      // ===== 2.5 Full-Window Splash Stage & Non-Sliding Inner Wrappers =====
+      // ===== 2.5 Full-Window Splash Stage, Player Host & Non-Sliding Inner Wrappers =====
       const activeFeed = document.querySelector('[data-e2e="feed-active-video"]');
       if (activeFeed) {
+        // Tag wrappers STRICTLY INSIDE activeFeed between activeFeed and .xgplayer so video/blurBg
+        // fill 100% down to bottom: 0 with zero bottom 48px black bar gap (works on both portrait & landscape)!
+        const xgPlayer = activeFeed.querySelector('.xgplayer');
+        if (xgPlayer) {
+          let host = xgPlayer.parentElement;
+          while (host && host !== activeFeed && host !== document.body) {
+            if (!host.hasAttribute('data-dmod-role')) {
+              this._tagIfUnset(host, 'splashPlayerHost');
+            }
+            host = host.parentElement;
+          }
+        }
+
         // Walk up from activeFeed to find the highest container that holds the feed/player
         // WITHOUT containing the left sidebar or top header!
         const chain = [];
@@ -951,7 +1610,7 @@ class UiElementsController {
             const node = chain[i];
             if (node.hasAttribute('data-dmod-role')) continue;
             const r = node.getBoundingClientRect();
-            if (r.width > 300 && r.height > 200) {
+            if (r.width > 240 && r.height > 200) {
               this._tagIfUnset(node, 'splashInner');
             }
           }
@@ -1069,7 +1728,7 @@ class UiElementsController {
           const hasInput = Boolean(el.querySelector('input[placeholder*="弹幕"], input[placeholder*="彈幕"]'));
           if ((hasInput || t.includes('发一条友好的弹幕吧') || t.includes('發一條友好的彈幕吧')) && !t.includes('连播') && !t.includes('倍速')) {
             const r = el.getBoundingClientRect();
-            if (r.width > 160 && r.width < 850 && r.height >= 24 && r.height <= 64) {
+            if (r.width > 120 && r.width < 850 && r.height >= 24 && r.height <= 64) {
               // Prefer the highest wrapper that stays inside xg-inner-controls and doesn't contain play/time or 连播
               if (!el.parentElement || (el.parentElement.textContent || '').includes('连播') || (el.parentElement.textContent || '').includes('/')) {
                 this._tagIfUnset(el, 'danmakuInput');
@@ -1077,51 +1736,95 @@ class UiElementsController {
             }
           }
         }
+
+        // Strip any dark/black horizontal strip inside xg-controls (below the progress bar)
+        const ctrlChildren = ctrl.querySelectorAll('div, xg-inner-controls, xg-controls-bg');
+        for (let i = 0; i < Math.min(ctrlChildren.length, 60); i++) {
+          const el = ctrlChildren[i];
+          if (el.hasAttribute('data-dmod-role') || el.closest('[data-dmod-role="danmakuInput"]')) continue;
+          if (el.tagName === 'INPUT' || el.tagName === 'BUTTON' || el.querySelector('input[placeholder*="弹幕"], input[placeholder*="彈幕"]')) {
+            // Only skip compact input pill, not the full-width bottom bar
+            const rr = el.getBoundingClientRect();
+            if (rr.width < vw * 0.6) continue;
+          }
+          const r = el.getBoundingClientRect();
+          if (r.width >= vw * 0.4 && r.height >= 20 && r.height <= 96 && this._isOpaqueDarkBg(el, 0.18)) {
+            this._tagIfUnset(el, 'splashBottomBg');
+          }
+        }
       }
 
-      // ===== 6. Gradient Masks & Blurred Side Background =====
+      // ===== 6. Gradient Masks, Bottom Black Strip & Blurred Side Background =====
       const active = document.querySelector('[data-e2e="feed-active-video"]');
       if (active) {
         const divs = active.querySelectorAll('div, canvas, img');
-        for (let i = 0; i < Math.min(divs.length, 100); i++) {
+        for (let i = 0; i < Math.min(divs.length, 130); i++) {
           const d = divs[i];
           if (d.hasAttribute('data-dmod-role') || d.closest('#dmod-root')) continue;
           const styleAttr = d.getAttribute('style') || '';
           const cls = typeof d.className === 'string' ? d.className : '';
 
-          // Blurred side background behind vertical videos
+          // Blurred side background behind vertical videos (supports both portrait & landscape windows)
           if (
             (d.tagName === 'IMG' || d.tagName === 'CANVAS' || d.tagName === 'DIV') &&
             (/blur/i.test(styleAttr) || /blur-bg|video-blur|gauss/i.test(cls))
           ) {
             const r = d.getBoundingClientRect();
-            if (r.width > 400 && r.height > 300) {
+            if (r.width > 180 && r.height > 180) {
               this._tagIfUnset(d, 'blurBg');
               continue;
+            }
+          }
+
+          // Detect any full-width dark/black strip sitting under the progress bar at the bottom of the slide
+          if (d.tagName === 'DIV' && !d.closest('[data-dmod-role="danmakuInput"]') && !d.closest('[data-dmod-role="videoInfo"]')) {
+            const rect = d.getBoundingClientRect();
+            if (rect.width >= vw * 0.45 && rect.height >= 24 && rect.height <= 96 && rect.bottom >= vh - 16) {
+              if (this._isOpaqueDarkBg(d, 0.18)) {
+                this._tagIfUnset(d, 'splashBottomBg');
+                continue;
+              }
             }
           }
 
           if (d.tagName === 'DIV' && d.children.length === 0) {
             if (styleAttr.includes('linear-gradient') || /shadow|mask|gradient/i.test(cls)) {
               const rect = d.getBoundingClientRect();
-              if (rect.width > 200 && rect.height > 40 && rect.height < 420) {
+              if (rect.width > 160 && rect.height > 32 && rect.height < 420) {
                 this._tagIfUnset(d, 'gradientMask');
               }
             }
           }
         }
       }
+
+      this._syncOrientationState();
     } catch (_) {}
   }
 
   _startDomTagger() {
     this.tagDomElements();
     const scheduleTag = () => {
+      // During the first 4 seconds after startup (or before splashStage is tagged), use rAF (~16ms)
+      // so Full-Window Splash Mode applies IMMEDIATELY on launch with zero lag!
+      const isFastBoot =
+        Date.now() - this._bootTime < 4000 ||
+        (this.configStore.get().splashMode?.enabled && !document.querySelector('[data-dmod-role="splashStage"]'));
+
+      if (isFastBoot) {
+        if (this._tagRaf) return;
+        this._tagRaf = window.requestAnimationFrame(() => {
+          this._tagRaf = null;
+          this.tagDomElements();
+        });
+        return;
+      }
+
       if (this._tagTimer) return;
       this._tagTimer = setTimeout(() => {
         this._tagTimer = null;
         this.tagDomElements();
-      }, 280);
+      }, 240);
     };
     this.observer = new MutationObserver(scheduleTag);
     this.observer.observe(document.documentElement, {
